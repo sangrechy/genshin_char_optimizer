@@ -92,6 +92,8 @@ def load_characters(path: Optional[Path] = None) -> Dict[str, CharacterKit]:
             reaction_dmg_bonus=float(cfg.get("reaction_dmg_bonus", 0.0)),
             aoe_radius_rating=float(cfg.get("aoe_radius_rating", 0.7)),
             team_restriction=str(cfg.get("team_restriction", "none")),
+            damage_pipeline=str(cfg.get("damage_pipeline", "standard")),
+            nightsoul_spent_per_rot=float(cfg.get("nightsoul_spent_per_rot", 0.0)),
         )
     return kits
 

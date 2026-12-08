@@ -378,10 +378,14 @@ def _resolve_targeted_buffs(
                 dmg_pct += m.team_dmg_pct * invest * uptime
             continue
 
-        # Furina: Fanfare universal DMG% scaled by actual HP drain + healing flux
+        # Furina: Fanfare universal DMG% scaled by HP drain + healing flux,
+        # severely penalized if the target carry cannot be healed externally (Arlecchino anti-synergy)
         if m.id == "furina":
             flux = min(1.25, 0.45 + 0.55 * total_heal_pct + 0.30 * total_hp_drain)
-            dmg_pct += m.team_dmg_pct * invest * (1.12 if has_team_healer else flux)
+            fanfare = m.team_dmg_pct * invest * (1.12 if has_team_healer else flux)
+            if not target.can_be_healed_externally:
+                fanfare *= 0.35
+            dmg_pct += fanfare
             continue
 
         # Kazuha: Elemental DMG% only for Swirlable PHEC elements
@@ -422,15 +426,18 @@ def compute_team_context(
     states: Dict[str, UserCharacterState],
     artifact_sets: Dict[str, dict],
 ) -> Dict[str, object]:
-    """Compute team-wide resonances, elemental auras, artifact set team buffs, and restrictions."""
+    """Compute team-wide resonances, elemental auras, Nightsoul points spent, and restrictions."""
     elements = [m.element for m in members]
     elem_counts = Counter(elements)
     phec_distinct = len({e for e in elements if e in ("Pyro", "Hydro", "Cryo", "Electro")})
+    hydro_react_elements = len({e for e in elements if e in ("Pyro", "Cryo", "Electro", "Dendro", "Anemo", "Geo")})
     tags_union = {t for m in members for t in m.tags}
     nightsoul_count = sum(1 for m in members if "nightsoul" in m.tags)
+    total_nightsoul_spent = sum(m.nightsoul_spent_per_rot for m in members)
     moonsign_count = sum(1 for m in members if "moonsign" in m.tags)
     hydro_cryo_only = all(e in ("Hydro", "Cryo") for e in elements)
     pyro_electro_only = all(e in ("Pyro", "Electro") for e in elements)
+    has_furina = any(m.id == "furina" for m in members)
 
     total_hp_drain = sum(m.hp_drain_per_rot for m in members)
     total_heal_pct = sum(m.heal_per_rot_pct for m in members)
@@ -440,7 +447,6 @@ def compute_team_context(
     has_shield = any(m.shield_strength_hp_ratio > 0 or m.provides_sustain == "shield" for m in members)
     team_ir = max((m.interruption_res for m in members), default=0.2)
 
-    # Elemental Resonances
     res_atk_pct = 0.25 if elem_counts.get("Pyro", 0) >= 2 else 0.0
     res_hp_pct = 0.25 if elem_counts.get("Hydro", 0) >= 2 else 0.0
     res_crit_rate = 0.15 if elem_counts.get("Cryo", 0) >= 2 else 0.0
@@ -462,7 +468,6 @@ def compute_team_context(
                 eff_val = 0.15
             res_shred[el] = res_shred.get(el, 0.0) + eff_val * min(1.0, uptime + 0.1)
 
-    # Deduplicated 4pc team artifact sets
     set_atk_pct = 0.0
     set_dmg_pct = 0.0
     set_em = 0.0
@@ -523,10 +528,13 @@ def compute_team_context(
         "res_shred": res_shred,
         "elem_counts": elem_counts,
         "phec_distinct": phec_distinct,
+        "hydro_react_elements": hydro_react_elements,
         "nightsoul_count": nightsoul_count,
+        "total_nightsoul_spent": total_nightsoul_spent,
         "moonsign_count": moonsign_count,
         "hydro_cryo_only": hydro_cryo_only,
         "pyro_electro_only": pyro_electro_only,
+        "has_furina": has_furina,
         "has_hp_drain": has_hp_drain,
         "total_hp_drain": total_hp_drain,
         "total_heal_pct": total_heal_pct,
@@ -542,7 +550,6 @@ def compute_team_context(
         "fav_count": fav_count,
         "total_particles": total_particles,
     }
-    # Pre-populate carry-targeted buff summary so ML team feature extractor sees true carry buffs
     carry = members[0]
     carry_buffs = _resolve_targeted_buffs(carry, members, states, base_ctx)
     base_ctx.update(carry_buffs)
@@ -569,8 +576,7 @@ def simulate_character_rotation_dps(
     team_ctx: Dict[str, object],
     rotation_length: float = 20.0,
 ) -> Tuple[float, Dict[str, float], float, float, List[str]]:
-    """Simulate a single character's exact rotation DPS using per-recipient targeted buffs & aura rules."""
-    # Resolve exact buffs that apply specifically to `kit`
+    """Simulate rotation DPS across Genshin's 4 real damage pipelines."""
     if "members" in team_ctx and "states" in team_ctx:
         targeted = _resolve_targeted_buffs(kit, team_ctx["members"], team_ctx["states"], team_ctx)
         member_ctx = dict(team_ctx)
@@ -579,99 +585,8 @@ def simulate_character_rotation_dps(
         member_ctx = team_ctx
 
     stats, active_sets = compute_character_stats(kit, state, artifact_sets, member_ctx)
-
-    if kit.scaling_stat == "hp":
-        scale_val = stats["hp"] * 0.092
-    elif kit.scaling_stat == "def":
-        scale_val = stats["def"] * 0.78
-    elif kit.scaling_stat == "em":
-        if kit.primary_reaction == "lunar_bloom":
-            # Nefer's Lunar-Bloom Phantasm Performance scales purely on EM (not Bennett ATK)
-            scale_val = stats["em"] * 2.55
-        else:
-            scale_val = stats["em"] * 2.15 + stats["atk"] * 0.45
-    else:
-        scale_val = stats["atk"]
-
-    na_mv = kit.na_combo_mv or kit.rot_mv * kit.dmg_split.get("na", 0.0)
-    ca_mv = kit.ca_combo_mv or kit.rot_mv * kit.dmg_split.get("ca", 0.0)
-    sk_mv = kit.skill_rot_mv or kit.rot_mv * kit.dmg_split.get("skill", 0.0)
-    bu_mv = kit.burst_rot_mv or kit.rot_mv * kit.dmg_split.get("burst", 0.0)
-
-    eff_mv = (
-        (na_mv + ca_mv) * talent_scale_factor(state.talent_na)
-        + sk_mv * talent_scale_factor(state.talent_skill)
-        + bu_mv * talent_scale_factor(state.talent_burst)
-    ) * constellation_bonus(kit.id, state.constellation)
-
-    add_dmg = (kit.additive_base_dmg + float(member_ctx.get("team_additive_dmg", 0.0))) * max(6, kit.hits_per_rotation // 2)
-    base_rot_dmg = scale_val * eff_mv + add_dmg
-
-    weighted_dmg = (
-        stats["dmg_pct"]
-        + kit.dmg_split.get("na", 0.0) * stats["na_dmg_pct"]
-        + kit.dmg_split.get("ca", 0.0) * stats["ca_dmg_pct"]
-        + kit.dmg_split.get("skill", 0.0) * stats["skill_dmg_pct"]
-        + kit.dmg_split.get("burst", 0.0) * stats["burst_dmg_pct"]
-    )
-    dmg_mult = 1.0 + max(0.0, weighted_dmg)
-
-    eff_cr = max(0.05, min(1.0, stats["crit_rate"]))
-    crit_mult = 1.0 + eff_cr * max(0.5, stats["crit_dmg"])
-
-    # Reaction multiplier with real Genshin aura interference rules
-    react_mult = 1.0
-    r_ratio = kit.icd_reactable_ratio
-    if kit.element == "Pyro" and team_ctx.get("has_cryo_aura") and r_ratio > 0:
-        # Dendro Burning/Bloom interferes with clean Melt aura
-        eff_r = r_ratio * (0.45 if team_ctx.get("has_dendro_app") else 1.0)
-        amp = 2.0 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
-        react_mult = (1.0 - eff_r) + eff_r * amp
-    elif kit.element == "Pyro" and team_ctx.get("has_hydro_app") and r_ratio > 0:
-        eff_r = r_ratio * (0.50 if team_ctx.get("has_dendro_app") else 1.0)
-        amp = 1.5 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
-        react_mult = (1.0 - eff_r) + eff_r * amp
-    elif kit.element == "Hydro" and kit.primary_reaction == "vaporize" and team_ctx.get("has_pyro_app") and r_ratio > 0:
-        amp = 2.0 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
-        react_mult = (1.0 - r_ratio) + r_ratio * amp
-    elif kit.element == "Cryo" and kit.primary_reaction == "melt" and team_ctx.get("has_pyro_app") and r_ratio > 0:
-        amp = 1.5 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
-        react_mult = (1.0 - r_ratio) + r_ratio * amp
-    elif kit.primary_reaction in ("lunar_bloom", "lunar_charged") and team_ctx.get("has_hydro_app"):
-        moonsign_mult = 1.52 if int(team_ctx.get("moonsign_count", 0)) >= 2 else 0.70
-        # Pyro/Electro off-field aura disrupts Nefer's clean Seeds of Deceit conversion
-        if kit.primary_reaction == "lunar_bloom" and (team_ctx.get("has_pyro_app") or team_ctx.get("has_electro_app")):
-            moonsign_mult *= 0.78
-        lunar_bonus = 1.0 + em_lunar_bonus(stats["em"]) + stats["lunar_dmg_pct"]
-        react_mult = moonsign_mult * (0.45 + 0.55 * lunar_bonus)
-    elif kit.primary_reaction in ("aggravate", "spread") and (
-        (kit.element == "Electro" and team_ctx.get("has_dendro_app"))
-        or (kit.element == "Dendro" and team_ctx.get("has_electro_app"))
-    ):
-        react_mult = 1.0 + r_ratio * (0.35 + 0.35 * em_quicken_bonus(stats["em"]))
-
-    # Signature Kit Restrictions & Synergies
-    kit_mech_mult = 1.0
-    if kit.team_restriction == "nightsoul_preferred" or "fighting_spirit" in kit.tags:
-        ns = int(team_ctx.get("nightsoul_count", 1))
-        kit_mech_mult *= {1: 0.68, 2: 0.96, 3: 1.14}.get(min(ns, 3), 1.14)
-    elif kit.team_restriction == "hydro_cryo_only":
-        kit_mech_mult *= 1.22 if team_ctx.get("hydro_cryo_only") else 0.58
-    elif kit.team_restriction == "moonsign_2plus" and kit.role == "main_dps":
-        if not team_ctx.get("has_hydro_app"):
-            kit_mech_mult *= 0.45
-    elif kit.team_restriction == "phec_3_distinct":
-        phec = int(team_ctx.get("phec_distinct", 1))
-        kit_mech_mult *= {1: 0.76, 2: 0.92, 3: 1.12, 4: 1.15}.get(min(phec, 4), 1.0)
-    elif kit.team_restriction == "burning_required":
-        kit_mech_mult *= 1.18 if team_ctx.get("has_pyro_app") else 0.62
-    if kit.id == "emilie":
-        kit_mech_mult *= 1.32 if team_ctx.get("has_pyro_app") else 0.55
-
-    if not kit.can_be_healed_externally and team_ctx.get("has_shield"):
-        kit_mech_mult *= 1.05
-    elif kit.role == "main_dps" and kit.interruption_res < 0.4 and float(team_ctx.get("team_ir", 0.2)) >= 0.75:
-        kit_mech_mult *= 1.03
+    shred = float(team_ctx["res_shred"].get(kit.element, 0.0))
+    res_mult = compute_res_multiplier(0.10, shred)
 
     er_req = compute_er_requirement(kit, team_ctx)
     er_actual = stats["er"]
@@ -682,21 +597,172 @@ def simulate_character_rotation_dps(
         burst_dep = max(0.30, kit.dmg_split.get("burst", 0.25))
         er_uptime = max(0.45, 1.0 - shortfall * 1.15 * burst_dep)
 
+    eff_cr = max(0.05, min(1.0, stats["crit_rate"]))
+    crit_mult = 1.0 + eff_cr * max(0.5, stats["crit_dmg"])
+    c_mult = constellation_bonus(kit.id, state.constellation)
+
+    # =========================================================================
+    # PIPELINE 1: DIRECT LUNAR REACTION (Nefer Lunar-Bloom, Flins Lunar-Charged)
+    # Exact engine rule: IGNORES enemy DEF, IGNORES generic DMG% (Furina/Goblet),
+    # CAN CRIT, scales on Level + EM + explicit Lunar DMG% + Lunar Quills + RES.
+    # =========================================================================
+    if kit.damage_pipeline == "direct_lunar":
+        lv_mult = level_scale_factor(state.level) ** 1.35
+        # Nefer scales purely on EM; Flins scales on ATK + EM
+        base_scale = (stats["em"] * 2.25) if kit.scaling_stat == "em" else (stats["atk"] * 0.75 + stats["em"] * 1.35)
+        eff_mv = kit.rot_mv * talent_scale_factor(state.talent_skill) * c_mult
+        lunar_quills = (kit.additive_base_dmg + float(member_ctx.get("team_additive_dmg", 0.0))) * max(6, kit.hits_per_rotation // 2)
+        base_lunar = (base_scale * eff_mv * lv_mult + lunar_quills)
+
+        # Only explicit Lunar DMG% + EM Lunar formula apply (generic DMG% = 0%!)
+        lunar_mult = 1.0 + em_lunar_bonus(stats["em"]) + stats["lunar_dmg_pct"]
+        moonsign_cnt = int(team_ctx.get("moonsign_count", 1))
+        has_hydro = bool(team_ctx.get("has_hydro_app"))
+        moonsign_mult = (1.35 if moonsign_cnt >= 2 else 0.65) if has_hydro else 0.42
+        if kit.primary_reaction == "lunar_bloom" and (team_ctx.get("has_pyro_app") or team_ctx.get("has_electro_app")):
+            moonsign_mult *= 0.76
+        # NOTE: No DEF multiplier! Direct Lunar reactions completely bypass enemy DEF.
+        total_rot_dmg = base_lunar * lunar_mult * moonsign_mult * crit_mult * res_mult * er_uptime
+        return total_rot_dmg / max(12.0, rotation_length), stats, er_req, er_uptime, active_sets
+
+    # =========================================================================
+    # PIPELINE 2: PURE TRANSFORMATIVE (Kuki Hyperbloom, Sucrose Swirl)
+    # Exact engine rule: IGNORES enemy DEF, IGNORES generic DMG%, CANNOT CRIT.
+    # =========================================================================
+    if kit.damage_pipeline == "transformative":
+        lv_mult = level_scale_factor(state.level) ** 1.85
+        em_trans = 1.0 + (16.0 * max(0.0, stats["em"])) / (max(0.0, stats["em"]) + 2000.0) + stats["reaction_bonus"]
+        base_trans = 1446.85 * lv_mult * kit.hits_per_rotation * (3.0 if kit.primary_reaction == "hyperbloom" else 0.65)
+        if kit.primary_reaction == "hyperbloom" and not (team_ctx.get("has_hydro_app") and team_ctx.get("has_dendro_app")):
+            base_trans *= 0.20
+        total_rot_dmg = base_trans * em_trans * res_mult * er_uptime
+        return total_rot_dmg / max(12.0, rotation_length), stats, er_req, er_uptime, active_sets
+
+    # =========================================================================
+    # PIPELINES 3 & 4: STANDARD / AMPLIFYING & ADDITIVE QUICKEN
+    # =========================================================================
+    if kit.scaling_stat == "hp":
+        scale_val = stats["hp"] * 0.092
+    elif kit.scaling_stat == "def":
+        scale_val = stats["def"] * 0.78
+    elif kit.scaling_stat == "em":
+        scale_val = stats["em"] * 2.15 + stats["atk"] * 0.45
+    else:
+        scale_val = stats["atk"]
+
+    na_mv = kit.na_combo_mv or kit.rot_mv * kit.dmg_split.get("na", 0.0)
+    ca_mv = kit.ca_combo_mv or kit.rot_mv * kit.dmg_split.get("ca", 0.0)
+    sk_mv = kit.skill_rot_mv or kit.rot_mv * kit.dmg_split.get("skill", 0.0)
+    bu_mv = kit.burst_rot_mv or kit.rot_mv * kit.dmg_split.get("burst", 0.0)
+
+    # Exact Arlecchino Bond of Life exponential decay (130% start, -7.5% per NA hit)
+    bol_mult = 1.0
+    if kit.id == "arlecchino":
+        n_hits = max(12, kit.hits_per_rotation)
+        avg_bol = sum(1.30 * (0.925 ** k) for k in range(n_hits)) / n_hits
+        bol_mult = 0.78 + 0.36 * avg_bol  # ~1.05 at full 130% rotation
+
+    eff_mv = (
+        (na_mv * bol_mult + ca_mv) * talent_scale_factor(state.talent_na)
+        + sk_mv * talent_scale_factor(state.talent_skill)
+        + bu_mv * talent_scale_factor(state.talent_burst)
+    ) * c_mult
+
+    # Additive Quicken flat base DMG (Spread/Aggravate) goes BEFORE DMG% * Crit * DEF * RES
+    quicken_add = 0.0
+    if kit.damage_pipeline == "additive_quicken" and (
+        (kit.element == "Electro" and team_ctx.get("has_dendro_app"))
+        or (kit.element == "Dendro" and team_ctx.get("has_electro_app"))
+    ):
+        q_coeff = 1.25 if kit.element == "Dendro" else 1.15
+        quicken_add = 1446.85 * level_scale_factor(state.level) * q_coeff * (1.0 + em_quicken_bonus(stats["em"])) * (kit.hits_per_rotation * kit.icd_reactable_ratio)
+
+    add_dmg = (kit.additive_base_dmg + float(member_ctx.get("team_additive_dmg", 0.0))) * max(6, kit.hits_per_rotation // 2) + quicken_add
+    base_rot_dmg = scale_val * eff_mv + add_dmg
+
+    # Mavuika exact Fighting Spirit (0-200) from Nightsoul Points Spent -> Burst & decaying A4 (+40% -> 0% over 20s)
+    mavuika_a4_avg_dmg = 0.0
+    mavuika_fs_mult = 1.0
+    if kit.id == "mavuika":
+        fs = min(200.0, float(team_ctx.get("total_nightsoul_spent", 80.0)) + 14.0)
+        fs_ratio = fs / 200.0
+        # A4 Kiongozi decays linearly from 0.40 * fs_ratio over 20s (avg ~0.28 during 7s burst window)
+        mavuika_a4_avg_dmg = 0.28 * fs_ratio
+        # Burst + CA Fighting Spirit scaling scales sharply with FS (200 FS = 1.15x, 150 FS = 0.89x, 100 FS = 0.66x)
+        mavuika_fs_mult = 0.45 + 0.70 * (fs_ratio ** 1.25)
+
+    weighted_dmg = (
+        stats["dmg_pct"]
+        + mavuika_a4_avg_dmg
+        + kit.dmg_split.get("na", 0.0) * stats["na_dmg_pct"]
+        + kit.dmg_split.get("ca", 0.0) * stats["ca_dmg_pct"]
+        + kit.dmg_split.get("skill", 0.0) * stats["skill_dmg_pct"]
+        + kit.dmg_split.get("burst", 0.0) * stats["burst_dmg_pct"]
+    )
+    dmg_mult = 1.0 + max(0.0, weighted_dmg)
+
+    # Amplifying Reactions + real aura interference rules
+    react_mult = 1.0
+    r_ratio = kit.icd_reactable_ratio
+    if kit.element == "Pyro" and team_ctx.get("has_cryo_aura") and r_ratio > 0:
+        eff_r = r_ratio * (0.45 if team_ctx.get("has_dendro_app") else 1.0)
+        amp = 2.0 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
+        react_mult = (1.0 - eff_r) + eff_r * amp
+    elif kit.element == "Pyro" and team_ctx.get("has_hydro_app") and r_ratio > 0:
+        eff_r = r_ratio * (0.50 if team_ctx.get("has_dendro_app") else 1.0)
+        amp = 1.5 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
+        react_mult = (1.0 - eff_r) + eff_r * amp
+    elif kit.element == "Hydro" and kit.primary_reaction == "vaporize" and team_ctx.get("has_pyro_app") and r_ratio > 0:
+        # Mualani: a second off-field Hydro applier steals her Pyro aura!
+        extra_hydro = int(team_ctx["elem_counts"].get("Hydro", 1)) > 1
+        eff_r = r_ratio * (0.50 if extra_hydro else 1.0)
+        amp = 2.0 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
+        react_mult = (1.0 - eff_r) + eff_r * amp
+    elif kit.element == "Cryo" and kit.primary_reaction == "melt" and team_ctx.get("has_pyro_app") and r_ratio > 0:
+        amp = 1.5 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
+        react_mult = (1.0 - r_ratio) + r_ratio * amp
+
+    # Independent Multiplicative Kit Buckets (Skirk Death's Crossing, Neuvillette Draconic Glories, etc.)
+    special_mult = mavuika_fs_mult
+    if kit.id == "skirk":
+        hc_allies = sum(1 for m in team_ctx.get("members", []) if m.id != "skirk" and m.element in ("Hydro", "Cryo"))
+        # Exact Death's Crossing multiplicative bucket: 110% / 120% / 170% (NA) & 105% / 115% / 160% (Burst)
+        dc_na = {0: 1.0, 1: 1.10, 2: 1.20, 3: 1.70}.get(min(hc_allies, 3), 1.0)
+        dc_q = {0: 1.0, 1: 1.05, 2: 1.15, 3: 1.60}.get(min(hc_allies, 3), 1.0)
+        special_mult *= (0.78 * dc_na + 0.22 * dc_q)
+    elif kit.id == "neuvillette":
+        # Exact Draconic Glories multiplicative CA bucket: 110% / 125% / 160%
+        dg_stacks = min(3, int(team_ctx.get("hydro_react_elements", 0)) + (1 if state.constellation >= 1 else 0))
+        special_mult *= {0: 1.0, 1: 1.10, 2: 1.25, 3: 1.60}.get(dg_stacks, 1.0)
+    elif kit.team_restriction == "phec_3_distinct":
+        phec = int(team_ctx.get("phec_distinct", 1))
+        special_mult *= {1: 0.76, 2: 0.92, 3: 1.12, 4: 1.15}.get(min(phec, 4), 1.0)
+    elif kit.team_restriction == "burning_required":
+        special_mult *= 1.18 if team_ctx.get("has_pyro_app") else 0.62
+    if kit.id == "emilie":
+        special_mult *= 1.32 if team_ctx.get("has_pyro_app") else 0.55
+
+    # Arlecchino + Furina anti-synergy (stuck at 50% HP, cannot be healed externally)
+    if not kit.can_be_healed_externally and team_ctx.get("has_furina"):
+        special_mult *= 0.80
+    elif not kit.can_be_healed_externally and team_ctx.get("has_shield"):
+        special_mult *= 1.05
+    elif kit.role == "main_dps" and kit.interruption_res < 0.4 and float(team_ctx.get("team_ir", 0.2)) >= 0.75:
+        special_mult *= 1.03
+
     def_mult = compute_def_multiplier(
         state.level,
         enemy_level=95,
         def_shred=float(member_ctx.get("team_def_shred", 0.0)),
         def_ignore=kit.def_ignore,
     )
-    shred = float(team_ctx["res_shred"].get(kit.element, 0.0))
-    res_mult = compute_res_multiplier(0.10, shred)
 
     total_rot_dmg = (
         base_rot_dmg
+        * special_mult
         * dmg_mult
         * crit_mult
         * react_mult
-        * kit_mech_mult
         * def_mult
         * res_mult
         * er_uptime

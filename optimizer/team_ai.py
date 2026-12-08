@@ -408,8 +408,14 @@ def ai_design_teams(
             return -80.0
         if s.id == "bennett" and (carry.scaling_stat in ("hp", "em") and carry.primary_reaction in ("lunar_bloom", "freeze")):
             return -40.0
+        if s.id == "furina" and not carry.can_be_healed_externally:
+            return -60.0
+        if s.id == "furina" and carry.damage_pipeline == "direct_lunar":
+            return -35.0
+        if carry.id == "mualani" and s.element == "Hydro" and s.off_field_element_app >= 0.6:
+            return -40.0
 
-        score = s.rot_mv * 0.35 + s.team_dmg_pct * 40.0 + s.team_atk_pct * 28.0
+        score = s.rot_mv * 0.35 + (0.0 if carry.damage_pipeline == "direct_lunar" else s.team_dmg_pct * 40.0) + s.team_atk_pct * 28.0
         if carry.scaling_stat == "atk":
             score += s.team_flat_atk * 0.025
         if carry.scaling_stat == "em" or carry.primary_reaction in ("melt", "vaporize", "lunar_bloom", "lunar_charged", "aggravate", "spread"):

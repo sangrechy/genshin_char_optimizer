@@ -86,6 +86,8 @@ class CharacterKit:
     reaction_dmg_bonus: float = 0.0
     aoe_radius_rating: float = 0.7
     team_restriction: str = "none"
+    damage_pipeline: str = "standard"  # standard, direct_lunar, additive_quicken, transformative
+    nightsoul_spent_per_rot: float = 0.0
 
 
 @dataclass

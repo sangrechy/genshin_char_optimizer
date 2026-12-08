@@ -80,7 +80,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.88,
-    "team_restriction": "nightsoul_preferred"
+    "team_restriction": "nightsoul_preferred",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 80.0
   },
   "skirk": {
     "id": "skirk",
@@ -162,7 +164,9 @@
     "innate_crit_dmg": 0.2,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "hydro_cryo_only"
+    "team_restriction": "hydro_cryo_only",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "nefer": {
     "id": "nefer",
@@ -243,7 +247,9 @@
     "innate_crit_dmg": 0.24,
     "reaction_dmg_bonus": 0.4,
     "aoe_radius_rating": 0.8,
-    "team_restriction": "moonsign_2plus"
+    "team_restriction": "moonsign_2plus",
+    "damage_pipeline": "direct_lunar",
+    "nightsoul_spent_per_rot": 0.0
   },
   "arlecchino": {
     "id": "arlecchino",
@@ -325,7 +331,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.72,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "citlali": {
     "id": "citlali",
@@ -411,7 +419,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 68.0
   },
   "xilonen": {
     "id": "xilonen",
@@ -496,7 +506,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 90.0
   },
   "bennett": {
     "id": "bennett",
@@ -576,7 +588,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "iansan": {
     "id": "iansan",
@@ -656,7 +670,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 65.0
   },
   "rosaria": {
     "id": "rosaria",
@@ -737,7 +753,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "furina": {
     "id": "furina",
@@ -817,7 +835,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "ororon": {
     "id": "ororon",
@@ -895,7 +915,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 55.0
   },
   "chevreuse": {
     "id": "chevreuse",
@@ -979,7 +1001,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "pyro_electro_only"
+    "team_restriction": "pyro_electro_only",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "fischl": {
     "id": "fischl",
@@ -1058,7 +1082,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "additive_quicken",
+    "nightsoul_spent_per_rot": 0.0
   },
   "yelan": {
     "id": "yelan",
@@ -1137,7 +1163,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "kazuha": {
     "id": "kazuha",
@@ -1221,7 +1249,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "escoffier": {
     "id": "escoffier",
@@ -1305,7 +1335,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "hydro_cryo_only"
+    "team_restriction": "hydro_cryo_only",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "shenhe": {
     "id": "shenhe",
@@ -1386,7 +1418,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "mona": {
     "id": "mona",
@@ -1464,7 +1498,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "xingqiu": {
     "id": "xingqiu",
@@ -1545,7 +1581,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "charlotte": {
     "id": "charlotte",
@@ -1623,7 +1661,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "lauma": {
     "id": "lauma",
@@ -1711,7 +1751,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.35,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "moonsign_2plus"
+    "team_restriction": "moonsign_2plus",
+    "damage_pipeline": "direct_lunar",
+    "nightsoul_spent_per_rot": 0.0
   },
   "columbina": {
     "id": "columbina",
@@ -1794,7 +1836,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.3,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "direct_lunar",
+    "nightsoul_spent_per_rot": 0.0
   },
   "sucrose": {
     "id": "sucrose",
@@ -1879,7 +1923,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "transformative",
+    "nightsoul_spent_per_rot": 0.0
   },
   "nahida": {
     "id": "nahida",
@@ -1958,7 +2004,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.15,
     "aoe_radius_rating": 0.95,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "additive_quicken",
+    "nightsoul_spent_per_rot": 0.0
   },
   "nilou": {
     "id": "nilou",
@@ -2037,7 +2085,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.15,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "kokomi": {
     "id": "kokomi",
@@ -2116,7 +2166,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.15,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "zhongli": {
     "id": "zhongli",
@@ -2203,7 +2255,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "aino": {
     "id": "aino",
@@ -2283,7 +2337,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.15,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "barbara": {
     "id": "barbara",
@@ -2361,7 +2417,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.15,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "neuvillette": {
     "id": "neuvillette",
@@ -2439,7 +2497,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.95,
-    "team_restriction": "phec_3_distinct"
+    "team_restriction": "phec_3_distinct",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "clorinde": {
     "id": "clorinde",
@@ -2519,7 +2579,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.65,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "additive_quicken",
+    "nightsoul_spent_per_rot": 0.0
   },
   "navia": {
     "id": "navia",
@@ -2597,7 +2659,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "kinich": {
     "id": "kinich",
@@ -2675,7 +2739,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.55,
-    "team_restriction": "burning_required"
+    "team_restriction": "burning_required",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 60.0
   },
   "mualani": {
     "id": "mualani",
@@ -2753,7 +2819,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.75,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 60.0
   },
   "chasca": {
     "id": "chasca",
@@ -2831,7 +2899,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.6,
-    "team_restriction": "phec_3_distinct"
+    "team_restriction": "phec_3_distinct",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 75.0
   },
   "varesa": {
     "id": "varesa",
@@ -2909,7 +2979,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.85,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 60.0
   },
   "alhaitham": {
     "id": "alhaitham",
@@ -2988,7 +3060,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "additive_quicken",
+    "nightsoul_spent_per_rot": 0.0
   },
   "hu_tao": {
     "id": "hu_tao",
@@ -3068,7 +3142,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.45,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "raiden": {
     "id": "raiden",
@@ -3147,7 +3223,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.8,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "ayaka": {
     "id": "ayaka",
@@ -3225,7 +3303,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "xiao": {
     "id": "xiao",
@@ -3302,7 +3382,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "wanderer": {
     "id": "wanderer",
@@ -3379,7 +3461,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "lyney": {
     "id": "lyney",
@@ -3457,7 +3541,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "wriothesley": {
     "id": "wriothesley",
@@ -3536,7 +3622,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "flins": {
     "id": "flins",
@@ -3616,7 +3704,9 @@
     "innate_crit_dmg": 0.2,
     "reaction_dmg_bonus": 0.35,
     "aoe_radius_rating": 0.78,
-    "team_restriction": "moonsign_2plus"
+    "team_restriction": "moonsign_2plus",
+    "damage_pipeline": "direct_lunar",
+    "nightsoul_spent_per_rot": 0.0
   },
   "xiangling": {
     "id": "xiangling",
@@ -3697,7 +3787,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.85,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "emilie": {
     "id": "emilie",
@@ -3775,7 +3867,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "chiori": {
     "id": "chiori",
@@ -3852,7 +3946,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "xianyun": {
     "id": "xianyun",
@@ -3940,7 +4036,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "faruzan": {
     "id": "faruzan",
@@ -4023,7 +4121,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "kuki_shinobu": {
     "id": "kuki_shinobu",
@@ -4101,7 +4201,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "transformative",
+    "nightsoul_spent_per_rot": 0.0
   },
   "yae_miko": {
     "id": "yae_miko",
@@ -4179,7 +4281,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "additive_quicken",
+    "nightsoul_spent_per_rot": 0.0
   },
   "baizhu": {
     "id": "baizhu",
@@ -4261,7 +4365,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "jean": {
     "id": "jean",
@@ -4344,7 +4450,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "layla": {
     "id": "layla",
@@ -4421,7 +4529,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "thoma": {
     "id": "thoma",
@@ -4500,7 +4610,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "dehya": {
     "id": "dehya",
@@ -4578,7 +4690,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "kujou_sara": {
     "id": "kujou_sara",
@@ -4658,7 +4772,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 0.0
   },
   "ineffa": {
     "id": "ineffa",
@@ -4741,7 +4857,9 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.3,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "direct_lunar",
+    "nightsoul_spent_per_rot": 0.0
   },
   "kachina": {
     "id": "kachina",
@@ -4818,6 +4936,8 @@
     "innate_crit_dmg": 0.0,
     "reaction_dmg_bonus": 0.0,
     "aoe_radius_rating": 0.7,
-    "team_restriction": "none"
+    "team_restriction": "none",
+    "damage_pipeline": "standard",
+    "nightsoul_spent_per_rot": 45.0
   }
 }
