@@ -1,0 +1,17 @@
+[
+  {
+    "id": "player_mavuika_citlali_xilonen_bennett",
+    "name": "Mavuika Player Team",
+    "carry_id": "mavuika",
+    "members": [
+      "mavuika",
+      "citlali",
+      "xilonen",
+      "bennett"
+    ],
+    "archetype": "Player Custom",
+    "rotation_length": 19.1,
+    "notes": "Player-recommended custom team.",
+    "recommended_artifact_sets": {}
+  }
+]

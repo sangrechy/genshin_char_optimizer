@@ -385,36 +385,62 @@ def ai_design_teams(
     if carry.team_restriction == "hydro_cryo_only":
         candidates = [c for c in candidates if c.element in ("Hydro", "Cryo")]
 
-    # Fast mechanic-affinity pre-scorer to keep top 16 supports out of 40+ so 3-combos stay <560 (~120ms)
+    # Strict mechanic-affinity pre-scorer so AI only searches genuine synergistic supports
     def _support_affinity(s: CharacterKit) -> float:
-        score = s.rot_mv * 0.4 + s.team_dmg_pct * 45.0 + s.team_atk_pct * 30.0 + s.team_flat_atk * 0.02
-        score += s.team_em * 0.08 + s.team_crit_rate * 40.0 + s.team_crit_dmg * 30.0 + s.additive_base_dmg * 0.03
-        score += float(s.res_shred.get(carry.element, 0.0)) * 75.0
-        if s.provides_sustain != "none":
-            score += 8.0
-        if "nightsoul" in carry.tags and "nightsoul" in s.tags:
-            score += 28.0
-        if "moonsign" in carry.tags and "moonsign" in s.tags:
-            score += 38.0
-        if carry.primary_reaction in ("lunar_bloom", "lunar_charged") and s.element == "Hydro" and s.off_field_element_app >= 0.6:
-            score += 32.0
-        if carry.element == "Pyro" and s.element in ("Cryo", "Hydro") and s.off_field_element_app >= 0.6:
-            score += 24.0
-        if carry.primary_reaction == "burning" and s.element in ("Pyro", "Dendro"):
-            score += 25.0
-        if "plunge_carry" in carry.tags and "plunge_buffer" in s.tags:
-            score += 35.0
-        if carry.element == "Anemo" and "anemo_buffer" in s.tags:
-            score += 40.0
-        if carry.element == "Electro" and s.element in ("Dendro", "Pyro", "Hydro"):
-            score += 14.0
+        # Exclude completely incompatible element/mechanic specialists
+        if s.id == "lauma" and carry.primary_reaction != "lunar_bloom":
+            return -100.0
+        if s.id == "columbina" and carry.primary_reaction not in ("lunar_bloom", "lunar_charged"):
+            return -20.0
+        if s.id == "nilou" and carry.primary_reaction != "lunar_bloom":
+            return -80.0
+        if s.id == "xianyun" and "plunge_carry" not in carry.tags:
+            return -50.0
+        if s.id == "shenhe" and carry.element != "Cryo":
+            return -80.0
+        if s.id == "faruzan" and carry.element != "Anemo":
+            return -80.0
+        if s.id == "kujou_sara" and carry.element != "Electro":
+            return -60.0
+        if s.id == "ineffa" and carry.primary_reaction != "lunar_charged" and carry.element not in ("Hydro", "Electro"):
+            return -50.0
         if s.team_restriction == "pyro_electro_only" and carry.element not in ("Pyro", "Electro"):
-            score -= 50.0
+            return -80.0
+        if s.id == "bennett" and (carry.scaling_stat in ("hp", "em") and carry.primary_reaction in ("lunar_bloom", "freeze")):
+            return -40.0
+
+        score = s.rot_mv * 0.35 + s.team_dmg_pct * 40.0 + s.team_atk_pct * 28.0
+        if carry.scaling_stat == "atk":
+            score += s.team_flat_atk * 0.025
+        if carry.scaling_stat == "em" or carry.primary_reaction in ("melt", "vaporize", "lunar_bloom", "lunar_charged", "aggravate", "spread"):
+            score += s.team_em * 0.12
+        score += s.team_crit_rate * 40.0 + s.team_crit_dmg * 30.0
+        score += float(s.res_shred.get(carry.element, 0.0)) * 90.0
+        if s.provides_sustain != "none":
+            score += 10.0
+        if "nightsoul" in carry.tags and "nightsoul" in s.tags:
+            score += 35.0
+        if "moonsign" in carry.tags and "moonsign" in s.tags:
+            score += 55.0
+        if carry.primary_reaction in ("lunar_bloom", "lunar_charged") and s.element == "Hydro" and s.off_field_element_app >= 0.6:
+            score += 38.0
+        if carry.element == "Pyro" and s.element in ("Cryo", "Hydro") and s.off_field_element_app >= 0.6:
+            score += 30.0
+        if carry.element == "Pyro" and s.element == "Dendro":
+            score -= 35.0
+        if carry.primary_reaction == "burning" and s.element in ("Pyro", "Dendro"):
+            score += 35.0
+        if "plunge_carry" in carry.tags and "plunge_buffer" in s.tags:
+            score += 55.0
+        if carry.element == "Anemo" and "anemo_buffer" in s.tags:
+            score += 60.0
+        if carry.element == "Cryo" and s.id in ("escoffier", "shenhe", "furina", "citlali", "mona", "yelan"):
+            score += 30.0
         return score
 
-    if len(candidates) > 16:
+    if len(candidates) > 15:
         candidates.sort(key=_support_affinity, reverse=True)
-        candidates = candidates[:16]
+        candidates = candidates[:15]
 
     base_states = {cid: make_baseline_build(kit) for cid, kit in kits.items()}
     scored: List[Dict[str, object]] = []

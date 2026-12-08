@@ -9,148 +9,110 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">GCO</span>
-      <div>
-        <h1>Genshin Char Optimizer</h1>
-        <p class="subtitle" id="model-status">Loading AI models...</p>
-      </div>
+      <h1>Genshin Char Optimizer</h1>
+      <span class="meta-text" id="model-status">Loading...</span>
     </div>
 
     <div class="source-bar">
-      <input id="enka-uid" type="text" placeholder="Enka UID (e.g. 800000001)" />
-      <button id="btn-fetch-enka" class="btn primary">Fetch UID</button>
-      <button id="btn-sample" class="btn">Sample Roster</button>
+      <input id="enka-uid" type="text" placeholder="Enka UID" />
+      <button id="btn-fetch-enka" class="btn primary">Load UID</button>
+      <button id="btn-sample" class="btn">Demo Roster</button>
       <label class="btn file-btn">
-        Upload GOOD
+        GOOD JSON
         <input id="good-file" type="file" accept=".json" hidden />
       </label>
-      <span id="active-source" class="source-pill">Mode: Pure Mechanics</span>
+      <span id="active-source" class="status-tag">Standard Lv90</span>
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="teams">Teams (Net + AI + Player)</button>
-    <button class="tab" data-tab="analyze">Character Analyzer</button>
-    <button class="tab" data-tab="swap">Artifact Switcher</button>
-    <button class="tab" data-tab="roster">Characters &amp; Mechanics (60)</button>
-  </nav>
-
   <main class="container">
-    <!-- TAB 1: TEAMS -->
-    <section id="tab-teams" class="panel active">
-      <div class="controls-row">
-        <div class="control-group">
-          <label for="team-carry">Main DPS Carry (20)</label>
-          <select id="team-carry"></select>
-        </div>
+    <!-- Simple global character picker + 3 clean views -->
+    <div class="hero-bar">
+      <div class="picker">
+        <label for="active-char">Character</label>
+        <select id="active-char"></select>
+      </div>
 
+      <nav class="tabs">
+        <button class="tab active" data-tab="teams">Teams</button>
+        <button class="tab" data-tab="build">Build &amp; Swaps</button>
+        <button class="tab" data-tab="mechanics">All 60 Mechanics</button>
+      </nav>
+    </div>
+
+    <!-- VIEW 1: TEAMS -->
+    <section id="tab-teams" class="panel active">
+      <div class="toolbar">
         <div class="segmented" id="team-mode-group">
-          <button class="seg active" data-mode="curated">Net Recommended</button>
-          <button class="seg" data-mode="ai">AI-Detected Max</button>
-          <button class="seg" data-mode="player">Player Recommended</button>
+          <button class="seg active" data-mode="curated">Net Top Teams</button>
+          <button class="seg" data-mode="ai">AI Best Teams</button>
+          <button class="seg" data-mode="player">My Teams</button>
           <button class="seg" data-mode="personalized">My Roster</button>
         </div>
+        <span class="meta-text" id="teams-caption"></span>
       </div>
 
-      <div id="player-team-builder" class="controls-row hidden">
-        <div class="control-group">
-          <label for="pt-name">Custom Team Name</label>
-          <input id="pt-name" type="text" placeholder="e.g. My Abyss Melt" />
-        </div>
-        <div class="control-group">
-          <label for="pt-m2">Teammate 2</label>
+      <div id="player-team-builder" class="card hidden" style="margin-bottom:14px">
+        <div class="builder-row">
+          <input id="pt-name" type="text" placeholder="Custom team name" />
           <select id="pt-m2"></select>
-        </div>
-        <div class="control-group">
-          <label for="pt-m3">Teammate 3</label>
           <select id="pt-m3"></select>
-        </div>
-        <div class="control-group">
-          <label for="pt-m4">Teammate 4</label>
           <select id="pt-m4"></select>
+          <button id="btn-save-player-team" class="btn primary">Save &amp; Score</button>
         </div>
-        <button id="btn-save-player-team" class="btn primary">Save &amp; Score Team</button>
       </div>
 
-      <div id="teams-output"></div>
+      <div id="teams-output" class="team-list"></div>
     </section>
 
-    <!-- TAB 2: CHARACTER ANALYZER -->
-    <section id="tab-analyze" class="panel">
-      <div class="controls-row">
-        <div class="control-group">
-          <label for="ana-char">Character</label>
-          <select id="ana-char"></select>
-        </div>
-        <div class="control-group">
-          <label for="ana-team">Team Context</label>
-          <select id="ana-team">
-            <option value="">Auto (Best Matching Team)</option>
-          </select>
-        </div>
-        <div class="control-group small">
-          <label for="ana-level">Level</label>
-          <input id="ana-level" type="number" min="1" max="90" value="90" />
-        </div>
-        <div class="control-group small">
-          <label for="ana-const">Const.</label>
-          <input id="ana-const" type="number" min="0" max="6" value="0" />
-        </div>
-        <div class="control-group small">
-          <label for="ana-talent">Talent</label>
-          <input id="ana-talent" type="number" min="1" max="13" value="9" />
-        </div>
-        <button id="btn-run-analyze" class="btn primary">Analyze Build</button>
-      </div>
-
-      <div id="analyze-output"></div>
-    </section>
-
-    <!-- TAB 3: ARTIFACT SWITCHER -->
-    <section id="tab-swap" class="panel">
-      <div class="controls-row">
-        <div class="control-group wide">
-          <label for="swap-team">Select 4-Character Team</label>
-          <select id="swap-team"></select>
-        </div>
-        <button id="btn-run-swap" class="btn primary">Optimize Artifact Swaps</button>
-      </div>
-      <p class="hint">
-        Optimizes all 20 artifact slots across the 4 teammates simultaneously using your Enka showcase, uploaded GOOD JSON bag, or the built-in Sample Roster.
-      </p>
-      <div id="swap-output"></div>
-    </section>
-
-    <!-- TAB 4: CHARACTERS & MECHANICS -->
-    <section id="tab-roster" class="panel">
-      <div class="controls-row">
-        <div class="control-group">
-          <label for="roster-search">Filter (Click any row for all 64 mechanics)</label>
-          <input id="roster-search" type="text" placeholder="Search character or tag..." />
-        </div>
-        <div class="control-group">
-          <label for="roster-elem">Element</label>
-          <select id="roster-elem">
-            <option value="">All Elements</option>
-            <option value="Pyro">Pyro</option>
-            <option value="Hydro">Hydro</option>
-            <option value="Cryo">Cryo</option>
-            <option value="Dendro">Dendro</option>
-            <option value="Electro">Electro</option>
-            <option value="Anemo">Anemo</option>
-            <option value="Geo">Geo</option>
-          </select>
-        </div>
-        <div class="control-group wiki-group">
-          <label for="wiki-name">Draft New Character from Wiki</label>
-          <div class="inline-form">
-            <input id="wiki-name" type="text" placeholder="e.g. Mavuika, Varesa..." />
-            <button id="btn-wiki-draft" class="btn">Fetch Wiki Draft</button>
+    <!-- VIEW 2: BUILD & ARTIFACT SWAPS -->
+    <section id="tab-build" class="panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Build Analysis</h2>
+            <div class="inline-inputs">
+              <label>Lv <input id="ana-level" type="number" min="1" max="90" value="90" /></label>
+              <label>C <input id="ana-const" type="number" min="0" max="6" value="0" /></label>
+              <label>T <input id="ana-talent" type="number" min="1" max="13" value="9" /></label>
+              <button id="btn-run-analyze" class="btn primary">Update</button>
+            </div>
           </div>
+          <div id="analyze-output"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Artifact Switcher</h2>
+            <button id="btn-run-swap" class="btn primary">Optimize Swaps</button>
+          </div>
+          <select id="swap-team" class="full-select"></select>
+          <div id="swap-output" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ALL 60 MECHANICS -->
+    <section id="tab-mechanics" class="panel">
+      <div class="toolbar">
+        <input id="roster-search" type="text" placeholder="Search 60 characters..." />
+        <select id="roster-elem">
+          <option value="">All Elements</option>
+          <option value="Pyro">Pyro</option>
+          <option value="Hydro">Hydro</option>
+          <option value="Cryo">Cryo</option>
+          <option value="Dendro">Dendro</option>
+          <option value="Electro">Electro</option>
+          <option value="Anemo">Anemo</option>
+          <option value="Geo">Geo</option>
+        </select>
+        <div class="inline-inputs" style="margin-left:auto">
+          <input id="wiki-name" type="text" placeholder="Wiki draft (e.g. Mavuika)" />
+          <button id="btn-wiki-draft" class="btn">Fetch Wiki</button>
         </div>
       </div>
 
-      <div id="char-detail-drawer" class="box hidden" style="margin-bottom:16px"></div>
+      <div id="char-detail-drawer" class="card hidden" style="margin-bottom:14px"></div>
       <pre id="wiki-output" class="code-box hidden"></pre>
       <div id="roster-output"></div>
     </section>
