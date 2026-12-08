@@ -1,0 +1,97 @@
+{
+  "obsidian_codex": {
+    "name": "Obsidian Codex",
+    "two_pc": {"dmg_pct": 0.15, "condition": "nightsoul"},
+    "four_pc": {"crit_rate": 0.40, "condition": "nightsoul"}
+  },
+  "cinder_city": {
+    "name": "Scroll of the Hero of Cinder City",
+    "two_pc": {"energy_refund": 6},
+    "four_pc": {"team_dmg_pct": 0.40, "condition": "nightsoul", "unique_team_buff": true}
+  },
+  "finale_of_the_deep_galleries": {
+    "name": "Finale of the Deep Galleries",
+    "two_pc": {"cryo_dmg_pct": 0.15},
+    "four_pc": {"na_dmg_pct": 0.60, "burst_dmg_pct": 0.60, "condition": "zero_energy"}
+  },
+  "marechaussee_hunter": {
+    "name": "Marechaussee Hunter",
+    "two_pc": {"na_dmg_pct": 0.15, "ca_dmg_pct": 0.15},
+    "four_pc": {"crit_rate": 0.36, "condition": "hp_change"}
+  },
+  "fragment_of_harmonic_whimsy": {
+    "name": "Fragment of Harmonic Whimsy",
+    "two_pc": {"atk_pct": 0.18},
+    "four_pc": {"dmg_pct": 0.54, "condition": "bond_of_life"}
+  },
+  "gladiators_finale": {
+    "name": "Gladiator's Finale",
+    "two_pc": {"atk_pct": 0.18},
+    "four_pc": {"na_dmg_pct": 0.35}
+  },
+  "night_of_the_skys_unveiling": {
+    "name": "Night of the Sky's Unveiling",
+    "two_pc": {"em": 80},
+    "four_pc": {"crit_rate": 0.30, "lunar_dmg_pct": 0.10, "condition": "moonsign"}
+  },
+  "silken_moons_serenade": {
+    "name": "Silken Moon's Serenade",
+    "two_pc": {"er": 0.20},
+    "four_pc": {"team_em": 120, "lunar_dmg_pct": 0.10, "condition": "moonsign", "unique_team_buff": true}
+  },
+  "gilded_dreams": {
+    "name": "Gilded Dreams",
+    "two_pc": {"em": 80},
+    "four_pc": {"em": 150, "atk_pct": 0.14}
+  },
+  "deepwood_memories": {
+    "name": "Deepwood Memories",
+    "two_pc": {"dendro_dmg_pct": 0.15},
+    "four_pc": {"dendro_res_shred": 0.30, "unique_team_buff": true}
+  },
+  "golden_troupe": {
+    "name": "Golden Troupe",
+    "two_pc": {"skill_dmg_pct": 0.20},
+    "four_pc": {"skill_dmg_pct": 0.50}
+  },
+  "emblem_of_severed_fate": {
+    "name": "Emblem of Severed Fate",
+    "two_pc": {"er": 0.20},
+    "four_pc": {"burst_dmg_from_er": 0.25, "max_bonus": 0.75}
+  },
+  "viridescent_venerer": {
+    "name": "Viridescent Venerer",
+    "two_pc": {"anemo_dmg_pct": 0.15},
+    "four_pc": {"swirl_res_shred": 0.40, "unique_team_buff": true}
+  },
+  "noblesse_oblige": {
+    "name": "Noblesse Oblige",
+    "two_pc": {"burst_dmg_pct": 0.20},
+    "four_pc": {"team_atk_pct": 0.20, "unique_team_buff": true}
+  },
+  "tenacity_of_the_millelith": {
+    "name": "Tenacity of the Millelith",
+    "two_pc": {"hp_pct": 0.20},
+    "four_pc": {"team_atk_pct": 0.20, "unique_team_buff": true}
+  },
+  "instructor": {
+    "name": "Instructor",
+    "two_pc": {"em": 80},
+    "four_pc": {"team_em": 120, "unique_team_buff": true}
+  },
+  "blizzard_strayer": {
+    "name": "Blizzard Strayer",
+    "two_pc": {"cryo_dmg_pct": 0.15},
+    "four_pc": {"crit_rate": 0.20, "condition": "cryo_aura"}
+  },
+  "crimson_witch": {
+    "name": "Crimson Witch of Flames",
+    "two_pc": {"pyro_dmg_pct": 0.15},
+    "four_pc": {"pyro_dmg_pct": 0.075, "reaction_bonus": 0.15}
+  },
+  "song_of_days_past": {
+    "name": "Song of Days Past",
+    "two_pc": {"healing_bonus": 0.15},
+    "four_pc": {"team_flat_dmg": 1200, "unique_team_buff": true}
+  }
+}

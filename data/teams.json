@@ -1,0 +1,425 @@
+[
+  {
+    "id": "mavuika_1_premium_melt",
+    "name": "Mavuika Premium Melt (Citlali + Xilonen + Bennett)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "citlali", "xilonen", "bennett"],
+    "archetype": "Melt",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "citlali": "tenacity_of_the_millelith",
+      "xilonen": "cinder_city",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Highest ceiling Mavuika team: Citlali + Xilonen max Fighting Spirit rapidly, stack 56% Pyro RES shred, and enable consistent Melts on Burst + Charged Attacks."
+  },
+  {
+    "id": "mavuika_2_iansan_melt",
+    "name": "Mavuika Iansan Melt (Citlali + Iansan + Bennett)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "citlali", "iansan", "bennett"],
+    "archetype": "Melt",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "citlali": "tenacity_of_the_millelith",
+      "iansan": "cinder_city",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Replaces Xilonen with Iansan: Mavuika's high-mobility Flamestrider maintains max Iansan ATK buff while feeding Nightsoul + Cinder City."
+  },
+  {
+    "id": "mavuika_3_double_cryo_melt",
+    "name": "Mavuika Double Cryo Melt (Citlali + Rosaria + Bennett)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "citlali", "rosaria", "bennett"],
+    "archetype": "Melt",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "citlali": "cinder_city",
+      "rosaria": "instructor",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Ultra-reliable Cryo aura with Rosaria's no-ICD Burst + CRIT Rate share and Cryo Resonance."
+  },
+  {
+    "id": "mavuika_4_furina_vape",
+    "name": "Mavuika Furina Vaporize (Furina + Xilonen + Bennett)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "furina", "xilonen", "bennett"],
+    "archetype": "Vaporize",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "furina": "golden_troupe",
+      "xilonen": "cinder_city",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Strong Vaporize alternative when Citlali is unavailable; Furina adds huge Fanfare DMG% and personal off-field Hydro damage."
+  },
+  {
+    "id": "mavuika_5_ororon_overload",
+    "name": "Mavuika Chevreuse Overload (Ororon + Chevreuse + Bennett)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "ororon", "chevreuse", "bennett"],
+    "archetype": "Overload",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "ororon": "cinder_city",
+      "chevreuse": "noblesse_oblige",
+      "bennett": "instructor"
+    },
+    "notes": "High-comfort Overload team: Ororon's off-field Nightsoul charges Fighting Spirit + Cinder City while Chevreuse shreds 40% Pyro/Electro RES."
+  },
+  {
+    "id": "mavuika_6_iansan_overload",
+    "name": "Mavuika Bennett-Free Overload (Iansan + Chevreuse + Fischl)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "iansan", "chevreuse", "fischl"],
+    "archetype": "Overload",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "iansan": "cinder_city",
+      "chevreuse": "noblesse_oblige",
+      "fischl": "golden_troupe"
+    },
+    "notes": "Frees Bennett for the other Abyss half while keeping full Chevreuse + Iansan ATK buffs and strong Fischl off-field damage."
+  },
+  {
+    "id": "mavuika_7_yelan_kazuha_vape",
+    "name": "Mavuika Kazuha Vape (Yelan + Kazuha + Bennett)",
+    "carry_id": "mavuika",
+    "members": ["mavuika", "yelan", "kazuha", "bennett"],
+    "archetype": "Vaporize",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "mavuika": "obsidian_codex",
+      "yelan": "emblem_of_severed_fate",
+      "kazuha": "viridescent_venerer",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Classic Vaporize core using Kazuha grouping/VV shred and Yelan's ramping DMG% bonus."
+  },
+
+  {
+    "id": "skirk_1_premium_shenhe",
+    "name": "Skirk Premium Freeze (Escoffier + Furina + Shenhe)",
+    "carry_id": "skirk",
+    "members": ["skirk", "escoffier", "furina", "shenhe"],
+    "archetype": "Freeze",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "skirk": "finale_of_the_deep_galleries",
+      "escoffier": "golden_troupe",
+      "furina": "golden_troupe",
+      "shenhe": "noblesse_oblige"
+    },
+    "notes": "Peak pure Hydro/Cryo ceiling: Escoffier provides 55% Cryo/Hydro shred + team healing for Furina Fanfare, while Shenhe supercharges Skirk & Escoffier Cryo hits."
+  },
+  {
+    "id": "skirk_2_double_hydro_yelan",
+    "name": "Skirk Double Hydro Freeze (Escoffier + Furina + Yelan)",
+    "carry_id": "skirk",
+    "members": ["skirk", "escoffier", "furina", "yelan"],
+    "archetype": "Freeze",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "skirk": "finale_of_the_deep_galleries",
+      "escoffier": "golden_troupe",
+      "furina": "golden_troupe",
+      "yelan": "emblem_of_severed_fate"
+    },
+    "notes": "Hydro Resonance boosts Furina & Yelan HP while Yelan adds ramping DMG% and huge single-target coordinated damage."
+  },
+  {
+    "id": "skirk_3_mona_omen",
+    "name": "Skirk Omen Burst Freeze (Escoffier + Furina + Mona)",
+    "carry_id": "skirk",
+    "members": ["skirk", "escoffier", "furina", "mona"],
+    "archetype": "Freeze",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "skirk": "finale_of_the_deep_galleries",
+      "escoffier": "golden_troupe",
+      "furina": "golden_troupe",
+      "mona": "tenacity_of_the_millelith"
+    },
+    "notes": "Front-loaded Freeze burst window: Mona extends Omen (+60% DMG) + TTDS (+48% ATK) + Tenacity (+20% ATK)."
+  },
+  {
+    "id": "skirk_4_citlali_shield",
+    "name": "Skirk Shielded Freeze (Escoffier + Furina + Citlali)",
+    "carry_id": "skirk",
+    "members": ["skirk", "escoffier", "furina", "citlali"],
+    "archetype": "Freeze",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "skirk": "finale_of_the_deep_galleries",
+      "escoffier": "golden_troupe",
+      "furina": "golden_troupe",
+      "citlali": "cinder_city"
+    },
+    "notes": "High comfort + Cinder City (+40% Cryo/Hydro DMG) + Citlali shield + Hydro RES shred for Furina."
+  },
+  {
+    "id": "skirk_5_xingqiu_comfort",
+    "name": "Skirk Comfort Freeze (Escoffier + Furina + Xingqiu)",
+    "carry_id": "skirk",
+    "members": ["skirk", "escoffier", "furina", "xingqiu"],
+    "archetype": "Freeze",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "skirk": "finale_of_the_deep_galleries",
+      "escoffier": "golden_troupe",
+      "furina": "golden_troupe",
+      "xingqiu": "emblem_of_severed_fate"
+    },
+    "notes": "Accessible double-Hydro core with Xingqiu's interruption resistance, damage reduction, and C2 Hydro shred."
+  },
+  {
+    "id": "skirk_6_triple_cryo_rosaria",
+    "name": "Skirk Triple Cryo (Escoffier + Yelan + Rosaria)",
+    "carry_id": "skirk",
+    "members": ["skirk", "escoffier", "yelan", "rosaria"],
+    "archetype": "Freeze",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "skirk": "finale_of_the_deep_galleries",
+      "escoffier": "golden_troupe",
+      "yelan": "emblem_of_severed_fate",
+      "rosaria": "noblesse_oblige"
+    },
+    "notes": "Furina-free pure Hydro/Cryo team; Rosaria supplies Cryo particles, CRIT Rate share, and Noblesse buff."
+  },
+  {
+    "id": "skirk_7_f2p_charlotte",
+    "name": "Skirk F2P Freeze (Furina + Xingqiu + Charlotte)",
+    "carry_id": "skirk",
+    "members": ["skirk", "furina", "xingqiu", "charlotte"],
+    "archetype": "Freeze",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "skirk": "marechaussee_hunter",
+      "furina": "golden_troupe",
+      "xingqiu": "emblem_of_severed_fate",
+      "charlotte": "noblesse_oblige"
+    },
+    "notes": "Escoffier-free pure Hydro/Cryo setup: Charlotte enables full Furina Fanfare + TTDS while preserving Skirk's Hydro/Cryo passive."
+  },
+
+  {
+    "id": "nefer_1_premium_sucrose",
+    "name": "Nefer Premium Lunar-Bloom (Lauma + Columbina + Sucrose)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "columbina", "sucrose"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "nefer": "night_of_the_skys_unveiling",
+      "lauma": "deepwood_memories",
+      "columbina": "silken_moons_serenade",
+      "sucrose": "instructor"
+    },
+    "notes": "Top ceiling Lunar-Bloom hypercarry: Lauma + Columbina activate Ascendant Gleam & Lunar DMG/CRIT buffs while Sucrose injects massive EM."
+  },
+  {
+    "id": "nefer_2_nahida_lunar",
+    "name": "Nefer Nahida Lunar-Bloom (Lauma + Columbina + Nahida)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "columbina", "nahida"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "nefer": "night_of_the_skys_unveiling",
+      "lauma": "silken_moons_serenade",
+      "columbina": "golden_troupe",
+      "nahida": "deepwood_memories"
+    },
+    "notes": "Nahida grants up to +250 EM, effortless multi-wave Deepwood shred, and strong Dendro particle generation."
+  },
+  {
+    "id": "nefer_3_nilou_lunar",
+    "name": "Nefer Nilou Lunar-Bloom (Lauma + Nilou + Columbina)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "nilou", "columbina"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "nefer": "night_of_the_skys_unveiling",
+      "lauma": "deepwood_memories",
+      "nilou": "instructor",
+      "columbina": "silken_moons_serenade"
+    },
+    "notes": "Double Dendro + Double Hydro with Nilou's zero-ER Hydro aura and massive EM sharing (especially with Key of Khaj-Nisut)."
+  },
+  {
+    "id": "nefer_4_furina_kokomi",
+    "name": "Nefer Furina Lunar-Bloom (Lauma + Furina + Kokomi)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "furina", "kokomi"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "nefer": "night_of_the_skys_unveiling",
+      "lauma": "silken_moons_serenade",
+      "furina": "golden_troupe",
+      "kokomi": "deepwood_memories"
+    },
+    "notes": "Columbina-free comfort variant: Kokomi provides AoE Hydro + team healing to fuel Furina while Nefer + Lauma keep Ascendant Gleam active."
+  },
+  {
+    "id": "nefer_5_yelan_zhongli",
+    "name": "Nefer Shielded Lunar-Bloom (Lauma + Yelan + Zhongli)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "yelan", "zhongli"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "nefer": "night_of_the_skys_unveiling",
+      "lauma": "silken_moons_serenade",
+      "yelan": "emblem_of_severed_fate",
+      "zhongli": "deepwood_memories"
+    },
+    "notes": "Uninterrupted Phantasm Performance combos backed by Zhongli's universal 20% RES shred + Deepwood + Yelan Hydro."
+  },
+  {
+    "id": "nefer_6_aino_kokomi",
+    "name": "Nefer Aino Ascendant (Lauma + Aino + Kokomi)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "aino", "kokomi"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "nefer": "night_of_the_skys_unveiling",
+      "lauma": "deepwood_memories",
+      "aino": "silken_moons_serenade",
+      "kokomi": "instructor"
+    },
+    "notes": "Accessible Nod-Krai trio with Aino supplying off-field Hydro + Silken Moon's Serenade and Kokomi providing safe healing."
+  },
+  {
+    "id": "nefer_7_budget_lunar",
+    "name": "Nefer Budget Lunar-Bloom (Lauma + Xingqiu + Barbara)",
+    "carry_id": "nefer",
+    "members": ["nefer", "lauma", "xingqiu", "barbara"],
+    "archetype": "Lunar-Bloom",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "nefer": "gilded_dreams",
+      "lauma": "deepwood_memories",
+      "xingqiu": "emblem_of_severed_fate",
+      "barbara": "instructor"
+    },
+    "notes": "Low-cost F2P Lunar-Bloom team using Xingqiu interruption resistance + Barbara healing & Instructor EM."
+  },
+
+  {
+    "id": "arlecchino_1_citlali_xilonen_melt",
+    "name": "Arlecchino Premium Melt (Citlali + Xilonen + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "citlali", "xilonen", "bennett"],
+    "archetype": "Melt",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "citlali": "tenacity_of_the_millelith",
+      "xilonen": "cinder_city",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Peak Arlecchino Melt ceiling: Citlali's shield protects her Bond of Life state while stacking 56% Pyro RES shred with Xilonen."
+  },
+  {
+    "id": "arlecchino_2_citlali_kazuha_melt",
+    "name": "Arlecchino Kazuha Melt (Citlali + Kazuha + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "citlali", "kazuha", "bennett"],
+    "archetype": "Melt",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "citlali": "cinder_city",
+      "kazuha": "viridescent_venerer",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Combines Kazuha grouping + 40% VV shred with Citlali Cinder City (+40% DMG) + 20% Pyro shred + shield."
+  },
+  {
+    "id": "arlecchino_3_yelan_xilonen_vape",
+    "name": "Arlecchino Xilonen Vape (Yelan + Xilonen + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "yelan", "xilonen", "bennett"],
+    "archetype": "Vaporize",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "yelan": "emblem_of_severed_fate",
+      "xilonen": "cinder_city",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Smooth multi-wave Vaporize team: Xilonen's 15s RES shred doesn't expire on new waves like VV."
+  },
+  {
+    "id": "arlecchino_4_yelan_kazuha_vape",
+    "name": "Arlecchino Classic Vape (Yelan + Kazuha + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "yelan", "kazuha", "bennett"],
+    "archetype": "Vaporize",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "yelan": "emblem_of_severed_fate",
+      "kazuha": "viridescent_venerer",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Classic high-DPS Vaporize team with Kazuha grouping and double-swirl potential."
+  },
+  {
+    "id": "arlecchino_5_chevreuse_overload",
+    "name": "Arlecchino Chevreuse Overload (Fischl + Chevreuse + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "fischl", "chevreuse", "bennett"],
+    "archetype": "Overload",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "fischl": "golden_troupe",
+      "chevreuse": "noblesse_oblige",
+      "bennett": "instructor"
+    },
+    "notes": "Extremely consistent boss-killer: 40% Pyro/Electro shred + 40% ATK + Bennett + Fischl off-field damage without worrying about aura."
+  },
+  {
+    "id": "arlecchino_6_mono_pyro",
+    "name": "Arlecchino Mono-Pyro Hypercarry (Xilonen + Kazuha + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "xilonen", "kazuha", "bennett"],
+    "archetype": "Mono-Pyro",
+    "rotation_length": 18.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "xilonen": "cinder_city",
+      "kazuha": "viridescent_venerer",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Zero-reaction front-loaded hypercarry stacking Xilonen + Kazuha + Bennett for fast, foolproof rotations."
+  },
+  {
+    "id": "arlecchino_7_zhongli_comfort_vape",
+    "name": "Arlecchino Comfort Shield Vape (Xingqiu + Zhongli + Bennett)",
+    "carry_id": "arlecchino",
+    "members": ["arlecchino", "xingqiu", "zhongli", "bennett"],
+    "archetype": "Vaporize",
+    "rotation_length": 20.0,
+    "recommended_artifact_sets": {
+      "arlecchino": "fragment_of_harmonic_whimsy",
+      "xingqiu": "emblem_of_severed_fate",
+      "zhongli": "tenacity_of_the_millelith",
+      "bennett": "noblesse_oblige"
+    },
+    "notes": "Comfiest Arlecchino team: Zhongli's unbreakable shield + Xingqiu's damage reduction make her un-killable despite no external healing."
+  }
+]
