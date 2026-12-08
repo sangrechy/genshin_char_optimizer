@@ -135,6 +135,36 @@ class TestGenshinCharOptimizer(unittest.TestCase):
         self.assertIn("mavuika", states)
         self.assertEqual(states["mavuika"].constellation, 2)
 
+    def test_30_characters_and_ai_team_design(self) -> None:
+        from optimizer.team_ai import ai_design_teams, load_or_train_team_model
+
+        self.assertEqual(len(self.kits), 30)
+        t_net = load_or_train_team_model(self.kits, self.artifact_sets)
+        self.assertGreater(t_net.metrics.get("val_team_dps_r2", 0.0), 0.90)
+        ai_teams = ai_design_teams("neuvillette", self.kits, self.artifact_sets, t_net, top_k=5)
+        self.assertEqual(len(ai_teams), 5)
+        self.assertGreaterEqual(ai_teams[0]["ai_rotation_time"], 15.0)
+        self.assertGreater(ai_teams[0]["ai_synergy_score"], 0.0)
+
+    def test_fastapi_endpoints(self) -> None:
+        from web.app import AnalyzeRequest, SwapRequest, api_analyze, api_meta, api_swap, api_teams
+
+        meta = api_meta()
+        self.assertEqual(len(meta["characters"]), 30)
+        self.assertEqual(len(meta["teams"]), 28)
+
+        curated = api_teams(carry="mavuika", mode="curated")
+        self.assertEqual(len(curated["teams"]), 7)
+
+        ai_res = api_teams(carry="skirk", mode="ai")
+        self.assertEqual(len(ai_res["teams"]), 7)
+
+        ana = api_analyze(AnalyzeRequest(char_id="nefer", use_sample=True))
+        self.assertGreater(ana["estimated_rot_dps"], 0.0)
+
+        sw = api_swap(SwapRequest(team_id="mavuika_1_premium_melt", use_sample=True))
+        self.assertGreater(sw["after_dps"], sw["before_dps"])
+
 
 if __name__ == "__main__":
     unittest.main()

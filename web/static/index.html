@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genshin Char Optimizer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">GCO</span>
+      <div>
+        <h1>Genshin Char Optimizer</h1>
+        <p class="subtitle" id="model-status">Loading AI models...</p>
+      </div>
+    </div>
+
+    <div class="source-bar">
+      <input id="enka-uid" type="text" placeholder="Enka UID (e.g. 800000001)" />
+      <button id="btn-fetch-enka" class="btn primary">Fetch UID</button>
+      <button id="btn-sample" class="btn">Sample Roster</button>
+      <label class="btn file-btn">
+        Upload GOOD
+        <input id="good-file" type="file" accept=".json" hidden />
+      </label>
+      <span id="active-source" class="source-pill">Mode: Pure Mechanics</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="teams">Teams (Curated + AI)</button>
+    <button class="tab" data-tab="analyze">Character Analyzer</button>
+    <button class="tab" data-tab="swap">Artifact Switcher</button>
+    <button class="tab" data-tab="roster">Characters &amp; Mechanics (30)</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: TEAMS -->
+    <section id="tab-teams" class="panel active">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="team-carry">Carry</label>
+          <select id="team-carry">
+            <option value="mavuika">Mavuika (7 Top Teams)</option>
+            <option value="skirk">Skirk (7 Top Teams)</option>
+            <option value="nefer">Nefer (7 Top Teams)</option>
+            <option value="arlecchino">Arlecchino (7 Top Teams)</option>
+            <option value="neuvillette">Neuvillette (AI Teams)</option>
+            <option value="all">All 28 Curated Teams</option>
+          </select>
+        </div>
+
+        <div class="segmented" id="team-mode-group">
+          <button class="seg active" data-mode="curated">Curated Top 7</button>
+          <button class="seg" data-mode="ai">AI-Designed Teams</button>
+          <button class="seg" data-mode="personalized">Personalized</button>
+        </div>
+      </div>
+
+      <div id="teams-output"></div>
+    </section>
+
+    <!-- TAB 2: CHARACTER ANALYZER -->
+    <section id="tab-analyze" class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="ana-char">Character</label>
+          <select id="ana-char"></select>
+        </div>
+        <div class="control-group">
+          <label for="ana-team">Team Context</label>
+          <select id="ana-team">
+            <option value="">Auto (Best Matching Team)</option>
+          </select>
+        </div>
+        <div class="control-group small">
+          <label for="ana-level">Level</label>
+          <input id="ana-level" type="number" min="1" max="90" value="90" />
+        </div>
+        <div class="control-group small">
+          <label for="ana-const">Const.</label>
+          <input id="ana-const" type="number" min="0" max="6" value="0" />
+        </div>
+        <div class="control-group small">
+          <label for="ana-talent">Talent</label>
+          <input id="ana-talent" type="number" min="1" max="13" value="9" />
+        </div>
+        <button id="btn-run-analyze" class="btn primary">Analyze Build</button>
+      </div>
+
+      <div id="analyze-output"></div>
+    </section>
+
+    <!-- TAB 3: ARTIFACT SWITCHER -->
+    <section id="tab-swap" class="panel">
+      <div class="controls-row">
+        <div class="control-group wide">
+          <label for="swap-team">Select 4-Character Team</label>
+          <select id="swap-team"></select>
+        </div>
+        <button id="btn-run-swap" class="btn primary">Optimize Artifact Swaps</button>
+      </div>
+      <p class="hint">
+        Optimizes all 20 artifact slots across the 4 teammates simultaneously using your Enka showcase, uploaded GOOD JSON bag, or the built-in Sample Roster.
+      </p>
+      <div id="swap-output"></div>
+    </section>
+
+    <!-- TAB 4: CHARACTERS & MECHANICS -->
+    <section id="tab-roster" class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="roster-search">Filter</label>
+          <input id="roster-search" type="text" placeholder="Search character or tag..." />
+        </div>
+        <div class="control-group">
+          <label for="roster-elem">Element</label>
+          <select id="roster-elem">
+            <option value="">All Elements</option>
+            <option value="Pyro">Pyro</option>
+            <option value="Hydro">Hydro</option>
+            <option value="Cryo">Cryo</option>
+            <option value="Dendro">Dendro</option>
+            <option value="Electro">Electro</option>
+            <option value="Anemo">Anemo</option>
+            <option value="Geo">Geo</option>
+          </select>
+        </div>
+        <div class="control-group wiki-group">
+          <label for="wiki-name">Draft New Character from Wiki</label>
+          <div class="inline-form">
+            <input id="wiki-name" type="text" placeholder="e.g. Mavuika, Varesa..." />
+            <button id="btn-wiki-draft" class="btn">Fetch Wiki Draft</button>
+          </div>
+        </div>
+      </div>
+
+      <pre id="wiki-output" class="code-box hidden"></pre>
+      <div id="roster-output"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

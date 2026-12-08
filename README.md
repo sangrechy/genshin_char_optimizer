@@ -1,66 +1,55 @@
 # Genshin Character & Team Optimizer (`genshin_char_optimizer`)
 
-A **mechanics-aware Genshin Impact character, team, and artifact optimizer** combining:
-1. **Exact Rotation & Game Mechanics Simulator** — models skill/burst cooldowns & durations, Energy/ER uptime cliffs, Nightsoul/Fighting Spirit, Serpent's Subtlety (Hydro/Cryo restriction), Moonsign Lunar-Bloom, Bond of Life, ICD/reactions, RES/DEF shred, and unique team artifact buffs (Cinder City, Noblesse, Deepwood, Silken Moon).
-2. **Pre-trained Lightweight ML Model (`MechanicsMLP`)** — a pure-NumPy 2-hidden-layer neural network pre-trained on synthetic rotation simulations (zero heavy GPU/framework dependencies) that predicts rotation DPS and normalized substat importance weights for any character kit.
-3. **3-Stage Optimization Pipeline**:
-   - **Stage 1 (Pure Mechanics):** Ranks the **Top 7 Teams each** for **Mavuika**, **Skirk**, **Nefer**, and **Arlecchino** (28 curated meta teams + dynamic team discovery from kit mechanics).
-   - **Stage 2 (User-Personalized):** Connects live to **Enka.Network API** (via UID) or a local roster / **GOOD** JSON export to rank **"Best Right Now"** (actual levels, constellations, talents, weapons) vs **"Highest Ceiling"**.
-   - **Stage 3 (Personalized Artifact Switching):** Coordinate-ascent multi-character artifact swapper across showcase characters and/or full GOOD artifact bags to maximize **total 4-character team DPS**.
+A **mechanics-aware Genshin Impact character, team, and artifact optimizer** with a clean dark-slate **Web UI (FastAPI)** and **two pre-trained neural networks**:
+
+1. **Exact Rotation & Game Mechanics Simulator** — models skill/burst cooldowns & durations, Energy/ER uptime cliffs, Nightsoul / Fighting Spirit, Serpent's Subtlety (Hydro/Cryo restriction), Nod-Krai Moonsign Lunar-Bloom, Bond of Life, ICD/reactions, RES/DEF shred, and unique team artifact buffs (Cinder City, Noblesse, Deepwood, Silken Moon).
+2. **Dual Pre-trained AI Models (Pure-NumPy Deep Residual Networks, zero GPU needed)**:
+   - **`MechanicsMLP`** (`models/mechanics_mlp.npz`, 24 → 128 → 64 → 64(res) → 32 → 8, SiLU + AdamW + Cosine LR, trained on 8,000 rotation simulations):
+     - Validation Rotation DPS **$R^2 = 0.980$**
+     - Validation Substat Importance Weights **$R^2 = 0.978$**
+   - **`TeamSynergyNet`** (`models/team_synergy_net.npz`, 36 → 128 → 64 → 32 → 3, trained on 5,000 4-character comps):
+     - Autonomously designs teams for **any of the 30 characters** from component mechanics alone
+     - Predicts **Team DPS** ($R^2 = 0.964$), **AI Optimal Rotation Time** ($R^2 = 0.855$), and **AI Synergy Score (0–100)** ($R^2 = 0.956$)
+3. **3-Stage Optimization Pipeline + Clean Web UI**:
+   - **Stage 1 (Pre-defined + AI-Designed Teams):** 28 curated meta teams (**7 each for Mavuika, Skirk, Nefer, Arlecchino**) + autonomous AI team & rotation designer for all 30 characters.
+   - **Stage 2 (User-Personalized):** Live **Enka.Network UID** fetch, **GOOD JSON** upload, or sample roster → ranks **"Best Right Now"** vs **"Highest Ceiling"**.
+   - **Stage 3 (Personalized Artifact Switching):** Coordinate-ascent multi-character artifact swapper across showcase + bag artifacts to maximize total 4-character team DPS.
 
 ---
 
-## Covered Flagship Carries (7 Top Teams Each = 28 Teams)
-
-| Carry | Element / Weapon | Core Mechanic | Archetypes Covered |
-|---|---|---|---|
-| **Mavuika** | Pyro Claymore | Fighting Spirit / Nightsoul (`0 Energy`) | Premium Melt (Citlali/Xilonen), Iansan Melt, Double Cryo Melt, Furina Vape, Ororon/Iansan Chevreuse Overload, Kazuha Vape |
-| **Skirk** | Cryo Sword | Serpent's Subtlety (`0 Energy`, Pure Hydro/Cryo) | Escoffier+Furina (Shenhe / Yelan / Mona / Citlali / Xingqiu), Triple Cryo Rosaria, F2P Charlotte Freeze |
-| **Nefer** | Dendro Catalyst | Nod-Krai Moonsign & Lunar-Bloom (`Seeds of Deceit`) | Lauma+Columbina (Sucrose / Nahida / Nilou), Furina+Kokomi, Yelan+Zhongli, Aino Ascendant, Budget Xingqiu+Barbara |
-| **Arlecchino** | Pyro Polearm | Bond of Life (`Masque of the Red Death`) | Citlali Melt (Xilonen / Kazuha), Yelan Vape (Xilonen / Kazuha), Chevreuse Overload, Mono-Pyro, Zhongli Comfort Vape |
-
----
-
-## Quick Start
+## Launch the Web UI
 
 ```bash
 pip install -r requirements.txt
+python3 -m optimizer.cli serve --port 8000
+```
 
-# Run the complete end-to-end demo (28 teams + MLP + personalized ranking + Stage 3 artifact swaps)
+Open **`http://127.0.0.1:8000`** in your browser:
+- **Teams Tab:** Switch between **Curated Top 7**, **AI-Designed Teams** (with AI rotation time & synergy score), and **Personalized** rankings.
+- **Character Analyzer Tab:** Inspect any of the 30 characters with live Level/Constellation/Talent controls, Exact vs AI DPS, ER uptime, substat priority bars, and weakest artifact slot.
+- **Artifact Switcher Tab:** Optimize all 20 artifact slots across a 4-character team from your Enka UID, uploaded GOOD JSON, or Sample Roster.
+- **Characters & Mechanics Tab (30):** Filter all 30 characters' exact kit mechanics and draft new characters live from the Genshin Impact Wiki.
+
+---
+
+## CLI Commands
+
+```bash
+# Run end-to-end CLI demo
 python3 -m optimizer.cli demo
-```
 
-### CLI Commands
-
-```bash
-# Stage 1: Rank all 7 top teams per carry purely on game mechanics
-python3 -m optimizer.cli teams
+# Stage 1 & 2 Teams
 python3 -m optimizer.cli teams --carry mavuika
-
-# Auto-discover top teams dynamically from kit mechanics alone
-python3 -m optimizer.cli teams --carry skirk --discover
-
-# Stage 2: Personalized team ranking from live Enka.Network UID or local roster / GOOD JSON
 python3 -m optimizer.cli teams --uid 800000001
-python3 -m optimizer.cli teams --roster data/sample_roster.json
 
-# Character build analysis (Exact Sim + Pre-trained MLP + Substat %DPS/roll + Weakest Slot)
+# Character Build Analysis & Stage 3 Artifact Swaps
 python3 -m optimizer.cli analyze mavuika --roster data/sample_roster.json
-python3 -m optimizer.cli analyze nefer --team nefer_1_premium_sucrose
-
-# Stage 3: Personalized multi-character artifact switching
 python3 -m optimizer.cli swap mavuika_1_premium_melt --roster data/sample_roster.json
-python3 -m optimizer.cli swap arlecchino_1_citlali_xilonen_melt --uid 800000001
 
-# Retrain the lightweight NumPy MechanicsMLP model on fresh synthetic simulations
-python3 -m optimizer.cli train --samples 2400 --epochs 160
-```
+# Retrain both AI models (MechanicsMLP + TeamSynergyNet)
+python3 -m optimizer.cli train --samples 8000 --epochs 180
 
-### Adding a New Character (Wiki Extractor)
-
-Use the built-in Fandom MediaWiki API extractor to draft a new character config automatically, then verify hidden mechanics (`particles_per_rot`, `icd_reactable_ratio`, `rot_mv`) and drop it into [`data/characters.json`](data/characters.json):
-
-```bash
+# Draft a new character from Genshin Impact Wiki
 python3 scripts/extract_wiki_data.py "Mavuika" "Skirk" "Nefer" "Arlecchino"
 ```
 
@@ -71,25 +60,33 @@ python3 scripts/extract_wiki_data.py "Mavuika" "Skirk" "Nefer" "Arlecchino"
 ```text
 genshin_char_optimizer/
 ├── data/
-│   ├── characters.json          # 29 characters with full rotation & kit mechanics
+│   ├── characters.json          # 30 characters with full rotation & kit mechanics
 │   ├── artifacts.json           # 19 artifact sets (Natlan, Fontaine, Nod-Krai, Classic)
-│   ├── teams.json               # 28 top teams (7 each for Mavuika, Skirk, Nefer, Arlecchino)
-│   └── sample_roster.json       # Sample user roster + artifact bag for offline demos
+│   ├── teams.json               # 28 curated top teams (7 each for Mavuika, Skirk, Nefer, Arlecchino)
+│   └── sample_roster.json       # Sample user roster + artifact bag for instant demo
 ├── models/
-│   └── mechanics_mlp.npz        # Pre-trained lightweight pure-NumPy MLP
+│   ├── mechanics_mlp.npz        # Pre-trained deep residual character mechanics model
+│   └── team_synergy_net.npz     # Pre-trained AI team synergy & rotation time model
 ├── optimizer/
 │   ├── models.py                # Dataclasses for kits, artifacts, builds, teams
 │   ├── data_loader.py           # JSON loaders + KQM baseline builder
 │   ├── simulator.py             # Exact Genshin rotation & team mechanics engine
-│   ├── ml_model.py              # Pure-NumPy MLP + synthetic mechanics trainer
+│   ├── ml_model.py              # Deep Residual MechanicsMLP + synthetic trainer
+│   ├── team_ai.py               # TeamSynergyNet + autonomous AI team designer
 │   ├── enka_client.py           # Live Enka.Network API + GOOD JSON parser
 │   ├── team_recommender.py      # Stage 1 (Mechanics) + Stage 2 (Personalized)
 │   ├── artifact_switcher.py     # Stage 3 multi-character artifact swapper
-│   └── cli.py                   # CLI entrypoint
+│   └── cli.py                   # CLI entrypoint (teams, analyze, swap, train, serve, demo)
+├── web/
+│   ├── app.py                   # FastAPI backend
+│   └── static/
+│       ├── index.html           # Clean dark-slate dashboard
+│       ├── styles.css           # Flat tabular-numeral styling
+│       └── app.js               # Frontend controller
 ├── scripts/
-│   └── extract_wiki_data.py     # Genshin Wiki API draft extractor
+│   └── extract_wiki_data.py     # Live Genshin Wiki MediaWiki API extractor
 └── tests/
-    └── test_optimizer.py        # Unit test suite
+    └── test_optimizer.py        # Full unit + API test suite
 ```
 
 ## Running Tests

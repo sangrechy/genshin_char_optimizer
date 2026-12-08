@@ -216,12 +216,25 @@ def cmd_swap(args: argparse.Namespace) -> None:
 
 
 def cmd_train(args: argparse.Namespace) -> None:
+    from .team_ai import train_and_save_team_model
+
     kits = load_characters()
     artifact_sets = load_artifact_sets()
-    print(f"Training lightweight MechanicsMLP on {args.samples} synthetic rotation simulations ({args.epochs} epochs)...")
+    print(f"Training MechanicsMLP on {args.samples} synthetic simulations ({args.epochs} epochs)...")
     model, metrics = train_and_save_model(kits, artifact_sets, n_samples=args.samples, epochs=args.epochs)
-    print(f"Saved model -> {model.save()}")
-    print(f"Metrics: {metrics}")
+    print(f"Saved MechanicsMLP -> {model.save()} | Metrics: {metrics}")
+
+    t_samples = max(2000, args.samples // 2)
+    print(f"Training TeamSynergyNet on {t_samples} team compositions ({args.epochs} epochs)...")
+    t_model, t_metrics = train_and_save_team_model(kits, artifact_sets, n_samples=t_samples, epochs=args.epochs)
+    print(f"Saved TeamSynergyNet -> {t_model.save()} | Metrics: {t_metrics}")
+
+
+def cmd_serve(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    print(f"Starting Genshin Char Optimizer Web UI at http://{args.host}:{args.port}")
+    uvicorn.run("web.app:app", host=args.host, port=args.port, reload=args.reload)
 
 
 def cmd_demo(_: argparse.Namespace) -> None:
@@ -285,10 +298,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_swap.add_argument("--roster", help="Path to local roster JSON or GOOD export JSON")
     p_swap.set_defaults(func=cmd_swap)
 
-    p_train = sub.add_parser("train", help="Pre-train & save the lightweight NumPy MechanicsMLP model")
-    p_train.add_argument("--samples", type=int, default=2400)
-    p_train.add_argument("--epochs", type=int, default=160)
+    p_train = sub.add_parser("train", help="Pre-train & save MechanicsMLP and TeamSynergyNet models")
+    p_train.add_argument("--samples", type=int, default=8000)
+    p_train.add_argument("--epochs", type=int, default=180)
     p_train.set_defaults(func=cmd_train)
+
+    p_serve = sub.add_parser("serve", help="Launch the FastAPI Web UI")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--reload", action="store_true")
+    p_serve.set_defaults(func=cmd_serve)
 
     p_demo = sub.add_parser("demo", help="Run full end-to-end demo (28 teams + MLP + personalized + artifact swaps)")
     p_demo.set_defaults(func=cmd_demo)
