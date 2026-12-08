@@ -291,15 +291,22 @@ def api_analyze(req: AnalyzeRequest) -> Dict[str, Any]:
 
 @app.post("/api/swap")
 def api_swap(req: SwapRequest) -> Dict[str, Any]:
-    team = next((t for t in TEAMS if t.id == req.team_id), None)
+    all_teams = TEAMS + load_player_teams()
+    team = next((t for t in all_teams if t.id == req.team_id), None)
     if team is None:
         raise HTTPException(status_code=404, detail=f"Unknown team_id: {req.team_id}")
 
     label, roster, pool = _resolve_user_source(req.source_id, req.use_sample or (req.source_id is None))
     working_roster = dict(roster)
     for cid in team.members:
+        rec_set = team.recommended_artifact_sets.get(cid)
         if cid not in working_roster:
-            working_roster[cid] = make_baseline_build(KITS[cid], set_key=team.recommended_artifact_sets.get(cid))
+            working_roster[cid] = make_baseline_build(KITS[cid], set_key=rec_set)
+        elif not working_roster[cid].artifacts and working_roster[cid].total_atk is None:
+            st = working_roster[cid]
+            base = make_baseline_build(KITS[cid], set_key=rec_set, level=st.level, constellation=st.constellation)
+            base.talent_na, base.talent_skill, base.talent_burst = st.talent_na, st.talent_skill, st.talent_burst
+            working_roster[cid] = base
 
     res = optimize_team_artifact_swaps(team, KITS, working_roster, pool, ARTIFACT_SETS)
     res["source_label"] = label or "Sample Roster"

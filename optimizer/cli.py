@@ -60,10 +60,22 @@ def analyze_character(
     members = [kits[cid] for cid in team.members] if team else [kit]
     states: Dict[str, UserCharacterState] = {}
     for m in members:
+        rec_set = team.recommended_artifact_sets.get(m.id) if team else None
         if m.id in user_roster:
-            states[m.id] = user_roster[m.id]
+            st = user_roster[m.id]
+            if not st.artifacts and st.total_atk is None:
+                base = make_baseline_build(m, set_key=rec_set, level=st.level, constellation=st.constellation)
+                base.talent_na, base.talent_skill, base.talent_burst = st.talent_na, st.talent_skill, st.talent_burst
+                base.weapon_name = st.weapon_name
+                base.weapon_base_atk = st.weapon_base_atk
+                base.weapon_substat = st.weapon_substat
+                base.weapon_subvalue = st.weapon_subvalue
+                base.weapon_dmg_bonus = st.weapon_dmg_bonus
+                base.weapon_favonius = st.weapon_favonius
+                states[m.id] = base
+            else:
+                states[m.id] = st
         else:
-            rec_set = team.recommended_artifact_sets.get(m.id) if team else None
             states[m.id] = make_baseline_build(m, set_key=rec_set)
 
     team_ctx = compute_team_context(members, states, artifact_sets)
