@@ -33,19 +33,51 @@ async function init() {
   const m1 = state.meta.models.mechanics_mlp || {};
   const m2 = state.meta.models.team_synergy_net || {};
   $("model-status").textContent =
-    `30 chars · 28 curated teams · MechanicsMLP R²=${m1.val_dps_r2 ?? "?"} · TeamSynergyNet R²=${m2.val_team_dps_r2 ?? "?"}`;
+    `${state.meta.characters.length} chars (64 params) · ${state.meta.teams.length} net teams · MechanicsMLP R²=${m1.val_dps_r2 ?? "?"} · TeamSynergyNet R²=${m2.val_team_dps_r2 ?? "?"}`;
+
+  const teamCarry = $("team-carry");
+  const flagship = ["mavuika", "skirk", "nefer", "arlecchino"];
+  const mainDps = [
+    ...flagship.filter((id) => state.charMap[id]),
+    ...state.meta.characters.filter((c) => c.role === "main_dps" && !flagship.includes(c.id)).map((c) => c.id),
+  ];
+  mainDps.forEach((cid) => {
+    const c = state.charMap[cid];
+    const cnt = state.meta.teams.filter((t) => t.carry_id === cid).length;
+    const opt = document.createElement("option");
+    opt.value = cid;
+    opt.textContent = `${c.name} (${c.element} · ${cnt} net teams)`;
+    teamCarry.appendChild(opt);
+  });
+  const allOpt = document.createElement("option");
+  allOpt.value = "all";
+  allOpt.textContent = `All ${state.meta.teams.length} Net Teams`;
+  teamCarry.appendChild(allOpt);
 
   // Populate character & team dropdowns
   const anaChar = $("ana-char");
   const anaTeam = $("ana-team");
   const swapTeam = $("swap-team");
+  const ptSelects = [$("pt-m2"), $("pt-m3"), $("pt-m4")];
 
   state.meta.characters.forEach((c) => {
     const opt = document.createElement("option");
     opt.value = c.id;
     opt.textContent = `${c.name} (${c.element} ${c.weapon})`;
     anaChar.appendChild(opt);
+
+    ptSelects.forEach((sel) => {
+      const o = document.createElement("option");
+      o.value = c.id;
+      o.textContent = `${c.name} (${c.element})`;
+      sel.appendChild(o);
+    });
   });
+  if (ptSelects[0].options.length > 3) {
+    $("pt-m2").value = "citlali";
+    $("pt-m3").value = "xilonen";
+    $("pt-m4").value = "bennett";
+  }
 
   state.meta.teams.forEach((t) => {
     const o1 = document.createElement("option");
@@ -151,10 +183,26 @@ function bindEvents() {
       out.textContent = `Error: ${err.message}`;
     }
   });
+  $("btn-save-player-team").addEventListener("click", async () => {
+    const carry = $("team-carry").value === "all" ? "mavuika" : $("team-carry").value;
+    const members = [carry, $("pt-m2").value, $("pt-m3").value, $("pt-m4").value];
+    const name = $("pt-name").value.trim() || `${state.charMap[carry]?.name || carry} Player Team`;
+    try {
+      await api("/api/player-teams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, carry_id: carry, members }),
+      });
+      $("pt-name").value = "";
+      await loadTeams();
+    } catch (err) {
+      $("teams-output").innerHTML = `<p class="badge-bad">${err.message}</p>`;
+    }
+  });
 }
 
 function renderTeamTable(rows, personalized = false) {
-  if (!rows || !rows.length) return `<p class="hint">No teams matched.</p>`;
+  if (!rows || !rows.length) return `<p class="hint">No teams found yet. Use the form above to add a Player-Recommended team.</p>`;
   const trs = rows.map((r, i) => {
     const membersHtml = r.members.map(charPill).join("");
     const rot = r.ai_rotation_time || r.rotation_length;
@@ -207,16 +255,24 @@ function renderTeamTable(rows, personalized = false) {
 
 async function loadTeams() {
   const carry = $("team-carry").value;
-  const params = new URLSearchParams({
-    carry,
-    mode: state.teamMode,
-    use_sample: String(state.useSample),
-  });
-  if (state.sourceId) params.set("source_id", state.sourceId);
+  $("player-team-builder").classList.toggle("hidden", state.teamMode !== "player");
 
   const out = $("teams-output");
   out.innerHTML = `<p class="hint">Simulating teams...</p>`;
   try {
+    if (state.teamMode === "player") {
+      const data = await api(`/api/player-teams?carry=${encodeURIComponent(carry)}`);
+      out.innerHTML = `<h3 class="section-title">Player-Recommended Teams (${data.teams.length})</h3>${renderTeamTable(data.teams, false)}`;
+      return;
+    }
+
+    const params = new URLSearchParams({
+      carry,
+      mode: state.teamMode,
+      use_sample: String(state.useSample),
+    });
+    if (state.sourceId) params.set("source_id", state.sourceId);
+
     const data = await api(`/api/teams?${params.toString()}`);
     if (data.mode === "personalized") {
       out.innerHTML = `
@@ -227,8 +283,8 @@ async function loadTeams() {
       `;
     } else {
       const label = data.mode === "ai"
-        ? `AI-Designed Teams & Rotation Timings for ${state.charMap[data.carry]?.name || data.carry}`
-        : `Curated Top Teams (${data.teams.length})`;
+        ? `AI-Detected Max-DPS Teams & Rotation Timings for ${state.charMap[data.carry]?.name || data.carry}`
+        : `Net-Recommended Teams (${data.teams.length})`;
       out.innerHTML = `<h3 class="section-title">${label}</h3>${renderTeamTable(data.teams, false)}`;
     }
   } catch (err) {
@@ -372,6 +428,46 @@ async function runSwap() {
   }
 }
 
+function showCharDetail(cid) {
+  const c = state.charMap[cid];
+  if (!c) return;
+  const drawer = $("char-detail-drawer");
+  drawer.classList.remove("hidden");
+  drawer.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div>${charPill(c.id)} <strong>${c.weapon}</strong> · ${c.rarity}★ · ${c.role} · Restriction: <span class="num">${c.team_restriction}</span></div>
+      <button class="btn" onclick="document.getElementById('char-detail-drawer').classList.add('hidden')">Close</button>
+    </div>
+    <p class="team-note" style="margin-bottom:12px">${c.wiki_summary}</p>
+    <div class="cards-grid">
+      <div class="metric-card">
+        <div class="k">Base &amp; Scaling</div>
+        <div class="sub num">HP ${c.base_hp} · ATK ${c.base_atk} · DEF ${c.base_def}</div>
+        <div class="sub num">Scale: ${c.scaling_stat.toUpperCase()} · Asc: ${c.ascension_stat} (${c.ascension_value})</div>
+        <div class="sub num">Innate: DMG+${(c.innate_dmg_bonus*100).toFixed(0)}% · CR+${(c.innate_crit_rate*100).toFixed(0)}% · CD+${(c.innate_crit_dmg*100).toFixed(0)}%</div>
+      </div>
+      <div class="metric-card">
+        <div class="k">Gauge, ICD &amp; Hits</div>
+        <div class="sub num">Gauge: ${c.elemental_gauge_units}U · ICD: ${c.icd_hits === 0 ? "No ICD" : `${c.icd_hits}h / ${c.icd_seconds}s`}</div>
+        <div class="sub num">Hits/Rot: ${c.hits_per_rotation} · Reactable: ${(c.icd_reactable_ratio*100).toFixed(0)}%</div>
+        <div class="sub num">Aura Rate: ${c.aura_consumption_rate} · AoE: ${(c.aoe_radius_rating*100).toFixed(0)}%</div>
+      </div>
+      <div class="metric-card">
+        <div class="k">Motion Values &amp; Rotation</div>
+        <div class="sub num">NA ${c.na_combo_mv} · CA ${c.ca_combo_mv} · E ${c.skill_rot_mv} · Q ${c.burst_rot_mv}</div>
+        <div class="sub num">Field ${c.field_time}s · Swap ${c.swap_cast_time}s · Off-field ${(c.off_field_uptime*100).toFixed(0)}%</div>
+        <div class="sub num">Keep Infusion: ${c.keeps_infusion_on_swap ? "Yes" : "No"} · Snapshots: ${c.snapshots_buffs ? "Yes" : "No"}</div>
+      </div>
+      <div class="metric-card">
+        <div class="k">Energy, Resource &amp; Defense</div>
+        <div class="sub num">Resource: ${c.special_resource_name} (${c.special_resource_max}) · Cost: ${c.burst_cost}</div>
+        <div class="sub num">Particles: ${c.particles_per_rot} (${c.particle_generation_type}) · Refund: ${c.flat_energy_refund}/${c.team_energy_refund}</div>
+        <div class="sub num">Poise: ${c.interruption_res} · HP Drain: ${(c.hp_drain_per_rot*100).toFixed(0)}% · Heal: ${(c.heal_per_rot_pct*100).toFixed(0)}% · ExtHeal: ${c.can_be_healed_externally ? "Yes" : "No"}</div>
+      </div>
+    </div>
+  `;
+}
+
 function renderRoster() {
   const q = $("roster-search").value.trim().toLowerCase();
   const el = $("roster-elem").value;
@@ -382,16 +478,16 @@ function renderRoster() {
   });
 
   const rows = list.map((c) => `
-    <tr>
+    <tr style="cursor:pointer" onclick="showCharDetail('${c.id}')">
       <td>${charPill(c.id)}</td>
       <td>${c.role}</td>
       <td class="num">${c.scaling_stat.toUpperCase()}</td>
       <td class="num">${c.field_time}s</td>
       <td class="num">${c.skill_cd}s / ${c.burst_cd}s</td>
-      <td class="num">${c.burst_cost === 0 ? "Special" : c.burst_cost}</td>
+      <td class="num">${c.burst_cost === 0 ? c.special_resource_name : c.burst_cost}</td>
+      <td class="num">${c.icd_hits === 0 ? "No ICD" : `${c.icd_hits}h/${c.icd_seconds}s`}</td>
       <td class="num">${c.particles_per_rot}</td>
-      <td class="num">${Math.round(c.icd_reactable_ratio * 100)}%</td>
-      <td><span class="team-note">${c.tags.join(", ")}</span></td>
+      <td><span class="team-note">${c.team_restriction !== "none" ? `[${c.team_restriction}] ` : ""}${c.tags.join(", ")}</span></td>
     </tr>
   `).join("");
 
@@ -399,8 +495,8 @@ function renderRoster() {
     <table>
       <thead>
         <tr>
-          <th>Character</th><th>Role</th><th>Scale</th><th>Field</th>
-          <th>E / Q CD</th><th>Burst Cost</th><th>Particles</th><th>ICD React</th><th>Mechanic Tags</th>
+          <th>Character (60)</th><th>Role</th><th>Scale</th><th>Field</th>
+          <th>E / Q CD</th><th>Cost / Resource</th><th>ICD</th><th>Particles</th><th>Restrictions &amp; Tags</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
@@ -408,4 +504,5 @@ function renderRoster() {
   `;
 }
 
+window.showCharDetail = showCharDetail;
 init();

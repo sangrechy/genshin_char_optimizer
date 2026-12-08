@@ -19,19 +19,22 @@ from optimizer.data_loader import (
     DATA_DIR,
     load_artifact_sets,
     load_characters,
+    load_player_teams,
     load_teams,
     make_baseline_build,
+    save_player_team,
 )
 from optimizer.enka_client import fetch_enka_profile, load_roster_file, parse_enka_profile
 from optimizer.ml_model import load_or_train_model
-from optimizer.models import Artifact, UserCharacterState
+from optimizer.models import Artifact, TeamComp, UserCharacterState
+from optimizer.simulator import simulate_team_dps
 from optimizer.team_ai import ai_design_teams, extract_team_feature_vector, load_or_train_team_model
 from optimizer.team_recommender import rank_curated_teams_by_mechanics, rank_teams_personalized
 from scripts.extract_wiki_data import draft_character_entry
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="Genshin Character & Team Optimizer", version="2.0.0")
+app = FastAPI(title="Genshin Character & Team Optimizer", version="3.0.0")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Loaded once at startup
@@ -41,7 +44,6 @@ TEAMS = load_teams()
 MECH_MLP = load_or_train_model(KITS, ARTIFACT_SETS)
 TEAM_NET = load_or_train_team_model(KITS, ARTIFACT_SETS)
 
-# In-memory cache for fetched Enka profiles & uploaded GOOD/custom rosters keyed by session id
 ROSTER_CACHE: Dict[str, Dict[str, Any]] = {}
 
 
@@ -87,6 +89,13 @@ class WikiDraftRequest(BaseModel):
     character_name: str
 
 
+class PlayerTeamRequest(BaseModel):
+    name: str
+    carry_id: str
+    members: List[str]
+    notes: str = "Player-recommended custom team."
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(str(STATIC_DIR / "index.html"))
@@ -95,18 +104,71 @@ def index() -> FileResponse:
 @app.get("/api/meta")
 def api_meta() -> Dict[str, Any]:
     chars = []
-    for cid, kit in sorted(KITS.items(), key=lambda kv: (kv[1].role != "main_dps", kv[1].name)):
-        d = asdict(kit)
-        chars.append(d)
+    for _, kit in sorted(KITS.items(), key=lambda kv: (kv[1].role != "main_dps", kv[1].name)):
+        chars.append(asdict(kit))
+    main_dps = [c["id"] for c in chars if c["role"] == "main_dps"]
     return {
         "characters": chars,
+        "main_dps_ids": main_dps,
         "artifact_sets": ARTIFACT_SETS,
         "teams": [asdict(t) for t in TEAMS],
+        "player_teams": [asdict(t) for t in load_player_teams()],
         "models": {
             "mechanics_mlp": MECH_MLP.metrics,
             "team_synergy_net": TEAM_NET.metrics,
         },
     }
+
+
+@app.get("/api/player-teams")
+def api_get_player_teams(carry: Optional[str] = None) -> Dict[str, Any]:
+    pts = load_player_teams()
+    if carry and carry.lower() != "all":
+        pts = [t for t in pts if t.carry_id == carry.lower()]
+    rows = []
+    for t in pts:
+        members = [KITS[m] for m in t.members if m in KITS]
+        if len(members) != 4:
+            continue
+        states = {m.id: make_baseline_build(m) for m in members}
+        sim = simulate_team_dps(t, KITS, states, ARTIFACT_SETS)
+        feat = extract_team_feature_vector(members, ARTIFACT_SETS)
+        ai_dps, ai_rot, ai_syn = TEAM_NET.predict(feat)
+        sim["ai_predicted_dps"] = ai_dps
+        sim["ai_rotation_time"] = ai_rot
+        sim["ai_synergy_score"] = ai_syn
+        sim["source"] = "player"
+        rows.append(sim)
+    rows.sort(key=lambda r: float(r["total_dps"]), reverse=True)
+    return {"teams": rows}
+
+
+@app.post("/api/player-teams")
+def api_save_player_team(req: PlayerTeamRequest) -> Dict[str, Any]:
+    m_ids = [m.strip().lower() for m in req.members]
+    if len(m_ids) != 4 or len(set(m_ids)) != 4:
+        raise HTTPException(status_code=400, detail="A team must have 4 distinct characters.")
+    for cid in m_ids:
+        if cid not in KITS:
+            raise HTTPException(status_code=404, detail=f"Unknown character: {cid}")
+    carry = req.carry_id.lower()
+    if carry not in m_ids:
+        m_ids = [carry] + [x for x in m_ids if x != carry][:3]
+    members = [KITS[m] for m in m_ids]
+    feat = extract_team_feature_vector(members, ARTIFACT_SETS)
+    _, ai_rot, _ = TEAM_NET.predict(feat)
+    tid = f"player_{'_'.join(m_ids)}"
+    team = TeamComp(
+        id=tid,
+        name=req.name.strip() or f"{KITS[carry].name} Player Team",
+        carry_id=carry,
+        members=m_ids,
+        archetype="Player Custom",
+        rotation_length=ai_rot,
+        notes=req.notes.strip() or "Player-recommended custom team.",
+    )
+    save_player_team(team)
+    return api_get_player_teams(carry=carry)
 
 
 @app.post("/api/enka/{uid}")

@@ -1,4 +1,4 @@
-"""Exact Genshin Impact Rotation & Team Mechanics Simulator."""
+"""Exact Genshin Impact Rotation & Team Mechanics Simulator (64-parameter engine)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from typing import Dict, List, Optional, Tuple
 
 from .models import Artifact, CharacterKit, TeamComp, UserCharacterState
 
-# Standard average 5-star artifact substat roll values
 AVG_SUBSTAT_ROLLS: Dict[str, float] = {
     "crit_rate": 0.033,
     "crit_dmg": 0.066,
@@ -20,30 +19,28 @@ AVG_SUBSTAT_ROLLS: Dict[str, float] = {
 
 
 def level_scale_factor(level: int) -> float:
-    """Approximate base-stat scaling factor from character level (1..90)."""
     lv = max(1, min(90, int(level)))
     return 0.28 + 0.72 * ((lv / 90.0) ** 1.15)
 
 
 def talent_scale_factor(talent_lv: int) -> float:
-    """Talent multiplier scaling relative to Talent Lv 9 baseline."""
     tl = max(1, min(13, int(talent_lv)))
     return 0.52 + 0.48 * (tl / 9.0)
 
 
 def constellation_bonus(char_id: str, constellation: int) -> float:
-    """Approximate DPS/utility multiplier from constellations (C0 = 1.0)."""
     c = max(0, min(6, int(constellation)))
     if c == 0:
         return 1.0
-    # High-impact early constellations for our flagship carries & supports
-    high_value = {"mavuika", "skirk", "nefer", "arlecchino", "furina", "nahida", "xilonen", "citlali", "lauma"}
+    high_value = {
+        "mavuika", "skirk", "nefer", "arlecchino", "neuvillette",
+        "furina", "nahida", "xilonen", "citlali", "lauma", "flins", "clorinde", "varesa",
+    }
     per_c = 0.085 if char_id in high_value else 0.045
     return 1.0 + per_c * c
 
 
 def compute_res_multiplier(base_res: float, shred: float) -> float:
-    """Exact Genshin Impact enemy Resistance multiplier."""
     res = base_res - shred
     if res < 0.0:
         return 1.0 - (res / 2.0)
@@ -52,26 +49,33 @@ def compute_res_multiplier(base_res: float, shred: float) -> float:
     return 1.0 / (4.0 * res + 1.0)
 
 
-def compute_def_multiplier(char_level: int, enemy_level: int = 95, def_shred: float = 0.0) -> float:
-    """Exact Genshin Impact DEF multiplier."""
+def compute_def_multiplier(
+    char_level: int,
+    enemy_level: int = 95,
+    def_shred: float = 0.0,
+    def_ignore: float = 0.0,
+) -> float:
     c_lv = max(1, min(90, int(char_level)))
-    return (c_lv + 100.0) / ((c_lv + 100.0) + (enemy_level + 100.0) * (1.0 - def_shred))
+    eff_def = (enemy_level + 100.0) * (1.0 - min(0.9, def_shred)) * (1.0 - min(0.9, def_ignore))
+    return (c_lv + 100.0) / ((c_lv + 100.0) + eff_def)
 
 
 def em_amp_bonus(em: float) -> float:
-    """Exact Genshin amplifying reaction (Melt/Vaporize) EM bonus."""
     e = max(0.0, em)
     return 2.78 * e / (e + 1400.0)
 
 
+def em_quicken_bonus(em: float) -> float:
+    e = max(0.0, em)
+    return 5.0 * e / (e + 1200.0)
+
+
 def em_lunar_bonus(em: float) -> float:
-    """Lunar-Bloom reaction EM scaling bonus (Nod-Krai formula)."""
     e = max(0.0, em)
     return 6.0 * e / (e + 2000.0)
 
 
 def get_active_sets(artifacts: List[Artifact]) -> Dict[str, int]:
-    """Return mapping of set_key -> piece count."""
     return dict(Counter(a.set_key for a in artifacts if a.set_key))
 
 
@@ -79,32 +83,31 @@ def compute_character_stats(
     kit: CharacterKit,
     state: UserCharacterState,
     artifact_sets: Dict[str, dict],
-    team_context: Optional[Dict[str, float]] = None,
+    team_context: Optional[Dict[str, object]] = None,
 ) -> Tuple[Dict[str, float], List[str]]:
-    """Compute effective combat stats for a character from kit + weapon + artifacts + team buffs."""
+    """Compute effective combat stats including innate kit passives, artifacts, sets, and team buffs."""
     ctx = team_context or {}
     lv_scale = level_scale_factor(state.level)
     base_hp = kit.base_hp * lv_scale
     base_atk = kit.base_atk * lv_scale + state.weapon_base_atk
     base_def = kit.base_def * lv_scale
 
-    # If user provided a direct Enka stat snapshot AND no artifact override, start from exact snapshot
     if state.total_atk is not None and not state.artifacts:
         stats = {
             "hp": state.total_hp or base_hp,
             "atk": state.total_atk,
             "def": state.total_def or base_def,
             "em": state.total_em or 0.0,
-            "crit_rate": state.crit_rate or 0.05,
-            "crit_dmg": state.crit_dmg or 0.50,
+            "crit_rate": (state.crit_rate or 0.05) + kit.innate_crit_rate,
+            "crit_dmg": (state.crit_dmg or 0.50) + kit.innate_crit_dmg,
             "er": state.er or 1.0,
-            "dmg_pct": (state.elem_dmg_bonus or 0.0) + state.weapon_dmg_bonus,
+            "dmg_pct": (state.elem_dmg_bonus or 0.0) + state.weapon_dmg_bonus + kit.innate_dmg_bonus,
             "na_dmg_pct": 0.0,
             "ca_dmg_pct": 0.0,
             "skill_dmg_pct": 0.0,
             "burst_dmg_pct": 0.0,
-            "lunar_dmg_pct": 0.0,
-            "reaction_bonus": 0.0,
+            "lunar_dmg_pct": kit.reaction_dmg_bonus,
+            "reaction_bonus": kit.reaction_dmg_bonus,
         }
         return _apply_team_buffs_to_stats(stats, kit, base_hp, base_atk, base_def, ctx), []
 
@@ -115,16 +118,16 @@ def compute_character_stats(
     def_pct = 0.0
     flat_def = 0.0
     em = 0.0
-    crit_rate = 0.05
-    crit_dmg = 0.50
+    crit_rate = 0.05 + kit.innate_crit_rate
+    crit_dmg = 0.50 + kit.innate_crit_dmg
     er = 1.0
-    dmg_pct = state.weapon_dmg_bonus
+    dmg_pct = state.weapon_dmg_bonus + kit.innate_dmg_bonus
     na_dmg_pct = 0.0
     ca_dmg_pct = 0.0
     skill_dmg_pct = 0.0
     burst_dmg_pct = 0.0
-    lunar_dmg_pct = 0.0
-    reaction_bonus = 0.0
+    lunar_dmg_pct = kit.reaction_dmg_bonus
+    reaction_bonus = kit.reaction_dmg_bonus
 
     elem_key = f"{kit.element.lower()}_dmg_pct"
 
@@ -167,21 +170,18 @@ def compute_character_stats(
         elif stat_name == "reaction_bonus":
             reaction_bonus += val
 
-    # Ascension + Weapon substat
     add_stat(kit.ascension_stat, kit.ascension_value * (1.0 if state.level >= 80 else 0.75))
     add_stat(state.weapon_substat, state.weapon_subvalue)
 
-    # Artifacts
     for art in state.artifacts:
         add_stat(art.main_stat, art.main_value)
         for sname, sval in art.substats.items():
             add_stat(sname, sval)
 
-    # Set bonuses (conditional on character & team mechanics)
     set_counts = get_active_sets(state.artifacts)
     active_bonus_names: List[str] = []
-    has_hp_change = bool(ctx.get("has_hp_drain", 0)) or ("bond_of_life" in kit.tags)
-    has_moonsign = bool(ctx.get("moonsign_count", 0) >= 2) or ("moonsign" in kit.tags)
+    has_hp_change = bool(ctx.get("has_hp_drain", 0)) or kit.hp_drain_per_rot > 0 or ("bond_of_life" in kit.tags)
+    has_moonsign = bool(int(ctx.get("moonsign_count", 0)) >= 2) or ("moonsign" in kit.tags)
     has_cryo_aura = bool(ctx.get("has_cryo_aura", 0)) or (kit.element == "Cryo")
 
     def condition_met(cond: Optional[str]) -> bool:
@@ -250,16 +250,16 @@ def _apply_team_buffs_to_stats(
     base_hp: float,
     base_atk: float,
     base_def: float,
-    ctx: Dict[str, float],
+    ctx: Dict[str, object],
 ) -> Dict[str, float]:
     out = dict(stats)
-    out["atk"] += base_atk * ctx.get("team_atk_pct", 0.0) + ctx.get("team_flat_atk", 0.0)
-    out["hp"] += base_hp * ctx.get("team_hp_pct", 0.0)
-    out["em"] += ctx.get("team_em", 0.0)
-    out["crit_rate"] += ctx.get("team_crit_rate", 0.0)
-    out["crit_dmg"] += ctx.get("team_crit_dmg", 0.0)
-    out["dmg_pct"] += ctx.get("team_dmg_pct", 0.0)
-    out["lunar_dmg_pct"] += ctx.get("team_lunar_dmg_pct", 0.0)
+    out["atk"] += base_atk * float(ctx.get("team_atk_pct", 0.0)) + float(ctx.get("team_flat_atk", 0.0))
+    out["hp"] += base_hp * float(ctx.get("team_hp_pct", 0.0))
+    out["em"] += float(ctx.get("team_em", 0.0))
+    out["crit_rate"] += float(ctx.get("team_crit_rate", 0.0))
+    out["crit_dmg"] += float(ctx.get("team_crit_dmg", 0.0))
+    out["dmg_pct"] += float(ctx.get("team_dmg_pct", 0.0))
+    out["lunar_dmg_pct"] += float(ctx.get("team_lunar_dmg_pct", 0.0))
     return out
 
 
@@ -268,63 +268,74 @@ def compute_team_context(
     states: Dict[str, UserCharacterState],
     artifact_sets: Dict[str, dict],
 ) -> Dict[str, object]:
-    """Compute team-wide buffs, resonances, elemental restrictions, ER adjustments, and synergy factors."""
+    """Compute team-wide buffs, resonances, uptime weighting, HP flux, energy refunds, and restrictions."""
     elements = [m.element for m in members]
     elem_counts = Counter(elements)
+    phec_distinct = len({e for e in elements if e in ("Pyro", "Hydro", "Cryo", "Electro")})
     tags_union = {t for m in members for t in m.tags}
     nightsoul_count = sum(1 for m in members if "nightsoul" in m.tags)
     moonsign_count = sum(1 for m in members if "moonsign" in m.tags)
     hydro_cryo_only = all(e in ("Hydro", "Cryo") for e in elements)
     pyro_electro_only = all(e in ("Pyro", "Electro") for e in elements)
-    has_hp_drain = "hp_drain" in tags_union
+
+    total_hp_drain = sum(m.hp_drain_per_rot for m in members)
+    total_heal_pct = sum(m.heal_per_rot_pct for m in members)
+    has_hp_drain = total_hp_drain > 0.0 or ("hp_drain" in tags_union)
     has_team_healer = any(m.provides_sustain == "heal_team" for m in members)
     has_sustain = any(m.provides_sustain in ("heal", "heal_team", "shield", "dmg_reduction") for m in members)
-    has_shield = any(m.provides_sustain == "shield" for m in members)
+    has_shield = any(m.shield_strength_hp_ratio > 0 or m.provides_sustain == "shield" for m in members)
+    team_ir = max((m.interruption_res for m in members), default=0.2)
 
     # Elemental Resonances
     team_atk_pct = 0.25 if elem_counts.get("Pyro", 0) >= 2 else 0.0
     team_hp_pct = 0.25 if elem_counts.get("Hydro", 0) >= 2 else 0.0
     team_crit_rate = 0.15 if elem_counts.get("Cryo", 0) >= 2 else 0.0
     team_em = 80.0 if elem_counts.get("Dendro", 0) >= 2 else 0.0
+    team_dmg_pct = 0.15 if (elem_counts.get("Geo", 0) >= 2 and has_shield) else 0.0
     team_flat_atk = 0.0
-    team_dmg_pct = 0.0
     team_crit_dmg = 0.0
     team_lunar_dmg_pct = 0.0
+    team_additive_dmg = 0.0
+    team_def_shred = 0.0
+    team_energy_refund = sum(m.team_energy_refund for m in members)
     res_shred: Dict[str, float] = {e: 0.0 for e in ("Pyro", "Hydro", "Cryo", "Electro", "Dendro", "Anemo", "Geo")}
+    if elem_counts.get("Geo", 0) >= 2 and has_shield:
+        res_shred["Geo"] += 0.20
 
-    # Aggregate teammate kit buffs (with conditional restriction checks!)
     for m in members:
         st = states.get(m.id)
         invest_scale = 0.65 + 0.35 * level_scale_factor(st.level if st else 90)
-        # Chevreuse restriction: only active in Pyro+Electro-only teams
-        if "overload_only" in m.tags and not pyro_electro_only:
-            continue
-        # Furina Fanfare scales with healing availability
-        dmg_buff = m.team_dmg_pct * invest_scale
-        if m.id == "furina":
-            if has_team_healer:
-                dmg_buff *= 1.12
-            elif not has_sustain:
-                dmg_buff *= 0.45
-        team_atk_pct += m.team_atk_pct * invest_scale
-        team_flat_atk += m.team_flat_atk * invest_scale
-        team_dmg_pct += dmg_buff
-        team_em += m.team_em * invest_scale
-        team_crit_rate += m.team_crit_rate * invest_scale
-        team_crit_dmg += m.team_crit_dmg * invest_scale
+        uptime = max(0.35, m.buff_uptime) if m.buff_uptime > 0 else 0.85
 
-        # RES shred (Escoffier's 55% shred requires pure Hydro/Cryo, drops to 15% otherwise)
+        if m.team_restriction == "pyro_electro_only" and not pyro_electro_only:
+            continue
+
+        dmg_buff = m.team_dmg_pct * invest_scale * uptime
+        if m.id == "furina":
+            # Fanfare stacks scale directly with total HP drain + team healing flux
+            flux = min(1.25, 0.45 + 0.55 * total_heal_pct + 0.30 * total_hp_drain)
+            dmg_buff = m.team_dmg_pct * invest_scale * (1.12 if has_team_healer else flux)
+
+        team_atk_pct += m.team_atk_pct * invest_scale * uptime
+        team_flat_atk += m.team_flat_atk * invest_scale * uptime
+        team_dmg_pct += dmg_buff
+        team_em += m.team_em * invest_scale * uptime
+        team_crit_rate += m.team_crit_rate * invest_scale * uptime
+        team_crit_dmg += m.team_crit_dmg * invest_scale * uptime
+        team_def_shred += m.def_shred
+        if m.role in ("support", "sustain") and m.additive_base_dmg > 0:
+            team_additive_dmg += m.additive_base_dmg * invest_scale * uptime
+
         for el, val in m.res_shred.items():
             eff_val = val
             if m.id == "escoffier" and not hydro_cryo_only:
                 eff_val = 0.15
-            res_shred[el] = res_shred.get(el, 0.0) + eff_val
+            res_shred[el] = res_shred.get(el, 0.0) + eff_val * min(1.0, uptime + 0.1)
 
-        # TTDS passive for catalyst supports
         if "ttds_holder" in m.tags and m.role in ("support", "sustain"):
-            team_atk_pct += 0.24  # amortized across rotation
+            team_atk_pct += 0.24
 
-    # Aggregate 4pc team-buff artifact sets (deduplicating unique team buffs!)
+    # Deduplicated 4pc team artifact sets
     applied_unique_sets = set()
     for m in members:
         st = states.get(m.id)
@@ -356,13 +367,12 @@ def compute_team_context(
                     if elem_counts.get(el, 0) > 0:
                         res_shred[el] += float(four["swirl_res_shred"])
 
-    # Determine team reaction availability
+    has_pyro_app = any(m.element == "Pyro" and m.off_field_element_app >= 0.55 for m in members)
     has_cryo_app = any(m.element == "Cryo" and m.off_field_element_app >= 0.55 for m in members)
     has_hydro_app = any(m.element == "Hydro" and m.off_field_element_app >= 0.55 for m in members)
     has_electro_app = any(m.element == "Electro" and m.off_field_element_app >= 0.55 for m in members)
     has_dendro_app = any(m.element == "Dendro" and m.off_field_element_app >= 0.55 for m in members)
 
-    # Energy battery calculation (particles + Favonius weapons)
     fav_count = sum(1 for m in members if states.get(m.id) and states[m.id].weapon_favonius)
     total_particles = sum(m.particles_per_rot for m in members)
 
@@ -375,15 +385,23 @@ def compute_team_context(
         "team_crit_rate": team_crit_rate,
         "team_crit_dmg": team_crit_dmg,
         "team_lunar_dmg_pct": team_lunar_dmg_pct,
+        "team_additive_dmg": team_additive_dmg,
+        "team_def_shred": team_def_shred,
+        "team_energy_refund": team_energy_refund,
         "res_shred": res_shred,
         "elem_counts": elem_counts,
+        "phec_distinct": phec_distinct,
         "nightsoul_count": nightsoul_count,
         "moonsign_count": moonsign_count,
         "hydro_cryo_only": hydro_cryo_only,
         "pyro_electro_only": pyro_electro_only,
         "has_hp_drain": has_hp_drain,
+        "total_hp_drain": total_hp_drain,
+        "total_heal_pct": total_heal_pct,
         "has_sustain": has_sustain,
         "has_shield": has_shield,
+        "team_ir": team_ir,
+        "has_pyro_app": has_pyro_app,
         "has_cryo_aura": has_cryo_app,
         "has_hydro_app": has_hydro_app,
         "has_electro_app": has_electro_app,
@@ -394,12 +412,14 @@ def compute_team_context(
 
 
 def compute_er_requirement(kit: CharacterKit, team_ctx: Dict[str, object]) -> float:
-    """Compute effective ER% required for smooth rotation burst uptime."""
+    """Compute effective ER% required factoring same-element batteries, Favonius, and flat energy refunds."""
     if kit.burst_cost == 0 or "no_energy" in kit.tags:
         return 1.0
     same_elem = int(team_ctx["elem_counts"].get(kit.element, 1))
     fav_count = int(team_ctx.get("fav_count", 0))
-    er_req = kit.er_base_req
+    energy_refund = kit.flat_energy_refund + float(team_ctx.get("team_energy_refund", 0.0))
+    refund_factor = max(0.55, 1.0 - (energy_refund / max(40.0, float(kit.burst_cost))) * 0.65)
+    er_req = kit.er_base_req * refund_factor
     er_req -= 0.16 * max(0, same_elem - 1)
     er_req -= 0.10 * fav_count
     return max(1.0, round(er_req, 3))
@@ -412,31 +432,34 @@ def simulate_character_rotation_dps(
     team_ctx: Dict[str, object],
     rotation_length: float = 20.0,
 ) -> Tuple[float, Dict[str, float], float, float, List[str]]:
-    """Simulate a single character's exact rotation DPS inside a given team context."""
+    """Simulate a single character's exact rotation DPS using all 64 combat parameters."""
     stats, active_sets = compute_character_stats(kit, state, artifact_sets, team_ctx)
 
-    # Scaling stat value (normalized to ATK-equivalent motion value scale;
-    # in Genshin, HP% MVs are ~1/10th of ATK% MVs since Max HP is ~10x ATK)
     if kit.scaling_stat == "hp":
         scale_val = stats["hp"] * 0.092
     elif kit.scaling_stat == "def":
         scale_val = stats["def"] * 0.78
     elif kit.scaling_stat == "em":
-        # EM-scaling carries (e.g. Nefer) combine EM + ATK base with heavy EM weighting
         scale_val = stats["em"] * 2.15 + stats["atk"] * 0.45
     else:
         scale_val = stats["atk"]
 
-    # Talent & constellation multipliers
-    t_avg = (
-        kit.dmg_split.get("na", 0.0) * talent_scale_factor(state.talent_na)
-        + kit.dmg_split.get("ca", 0.0) * talent_scale_factor(state.talent_na)
-        + kit.dmg_split.get("skill", 0.0) * talent_scale_factor(state.talent_skill)
-        + kit.dmg_split.get("burst", 0.0) * talent_scale_factor(state.talent_burst)
-    )
-    t_mult = max(0.55, t_avg) * constellation_bonus(kit.id, state.constellation)
+    # Motion value breakdown using exact NA/CA/Skill/Burst MV fields
+    na_mv = kit.na_combo_mv or kit.rot_mv * kit.dmg_split.get("na", 0.0)
+    ca_mv = kit.ca_combo_mv or kit.rot_mv * kit.dmg_split.get("ca", 0.0)
+    sk_mv = kit.skill_rot_mv or kit.rot_mv * kit.dmg_split.get("skill", 0.0)
+    bu_mv = kit.burst_rot_mv or kit.rot_mv * kit.dmg_split.get("burst", 0.0)
 
-    # Weighted DMG% bonus across NA/CA/Skill/Burst split
+    eff_mv = (
+        (na_mv + ca_mv) * talent_scale_factor(state.talent_na)
+        + sk_mv * talent_scale_factor(state.talent_skill)
+        + bu_mv * talent_scale_factor(state.talent_burst)
+    ) * constellation_bonus(kit.id, state.constellation)
+
+    # Additive base damage (quills / flat plunge / Pale Hymn) added before DMG% * Crit
+    add_dmg = (kit.additive_base_dmg + float(team_ctx.get("team_additive_dmg", 0.0))) * max(6, kit.hits_per_rotation // 2)
+    base_rot_dmg = scale_val * eff_mv + add_dmg
+
     weighted_dmg = (
         stats["dmg_pct"]
         + kit.dmg_split.get("na", 0.0) * stats["na_dmg_pct"]
@@ -446,45 +469,57 @@ def simulate_character_rotation_dps(
     )
     dmg_mult = 1.0 + max(0.0, weighted_dmg)
 
-    # Crit multiplier (clamped CR to [0.05, 1.0])
     eff_cr = max(0.05, min(1.0, stats["crit_rate"]))
     crit_mult = 1.0 + eff_cr * max(0.5, stats["crit_dmg"])
 
-    # Reaction multiplier based on actual team aura availability
+    # Reaction multiplier based on element + ICD + actual team aura
     react_mult = 1.0
     r_ratio = kit.icd_reactable_ratio
     if kit.element == "Pyro" and team_ctx.get("has_cryo_aura") and r_ratio > 0:
-        # Forward Melt (2.0x)
         amp = 2.0 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
         react_mult = (1.0 - r_ratio) + r_ratio * amp
     elif kit.element == "Pyro" and team_ctx.get("has_hydro_app") and r_ratio > 0:
-        # Reverse Vaporize (1.5x)
         amp = 1.5 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
         react_mult = (1.0 - r_ratio) + r_ratio * amp
-    elif kit.primary_reaction == "lunar_bloom" and team_ctx.get("has_hydro_app"):
-        # Lunar-Bloom reaction scaling (CRIT-capable, heavily amplified by Moonsign + EM)
+    elif kit.element == "Hydro" and kit.primary_reaction == "vaporize" and team_ctx.get("has_pyro_app") and r_ratio > 0:
+        # Forward Vape (2.0x — e.g. Mualani)
+        amp = 2.0 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
+        react_mult = (1.0 - r_ratio) + r_ratio * amp
+    elif kit.element == "Cryo" and kit.primary_reaction == "melt" and team_ctx.get("has_pyro_app") and r_ratio > 0:
+        # Reverse Melt (1.5x — e.g. Wriothesley)
+        amp = 1.5 * (1.0 + em_amp_bonus(stats["em"]) + stats["reaction_bonus"])
+        react_mult = (1.0 - r_ratio) + r_ratio * amp
+    elif kit.primary_reaction in ("lunar_bloom", "lunar_charged") and team_ctx.get("has_hydro_app"):
         moonsign_mult = 1.48 if int(team_ctx.get("moonsign_count", 0)) >= 2 else 0.72
         lunar_bonus = 1.0 + em_lunar_bonus(stats["em"]) + stats["lunar_dmg_pct"]
         react_mult = moonsign_mult * (0.45 + 0.55 * lunar_bonus)
+    elif kit.primary_reaction in ("aggravate", "spread") and (
+        (kit.element == "Electro" and team_ctx.get("has_dendro_app"))
+        or (kit.element == "Dendro" and team_ctx.get("has_electro_app"))
+    ):
+        react_mult = 1.0 + r_ratio * (0.35 + 0.35 * em_quicken_bonus(stats["em"]))
 
-    # Signature Character Kit Mechanics Modifiers
+    # Signature Kit Restriction & Interruption-Resistance Modifiers
     kit_mech_mult = 1.0
-    if "fighting_spirit" in kit.tags:
-        # Mavuika Fighting Spirit scales heavily with Nightsoul teammates
+    if kit.team_restriction == "nightsoul_preferred" or "fighting_spirit" in kit.tags:
         ns = int(team_ctx.get("nightsoul_count", 1))
         kit_mech_mult *= {1: 0.76, 2: 0.96, 3: 1.08}.get(min(ns, 3), 1.08)
-    if "hydro_cryo_only" in kit.tags:
-        # Skirk's Death's Crossing passive demands pure Hydro/Cryo
+    elif kit.team_restriction == "hydro_cryo_only":
         kit_mech_mult *= 1.18 if team_ctx.get("hydro_cryo_only") else 0.62
-    if "lunar_bloom" in kit.tags and kit.role == "main_dps":
-        # Nefer requires Hydro to generate Seeds of Deceit
+    elif kit.team_restriction == "moonsign_2plus" and kit.role == "main_dps":
         if not team_ctx.get("has_hydro_app"):
             kit_mech_mult *= 0.45
-    if "no_external_heal" in kit.tags and team_ctx.get("has_shield"):
-        # Arlecchino gains practical rotation consistency with a shield
-        kit_mech_mult *= 1.04
+    elif kit.team_restriction == "phec_3_distinct":
+        phec = int(team_ctx.get("phec_distinct", 1))
+        kit_mech_mult *= {1: 0.78, 2: 0.92, 3: 1.08, 4: 1.12}.get(min(phec, 4), 1.0)
+    elif kit.team_restriction == "burning_required":
+        kit_mech_mult *= 1.14 if team_ctx.get("has_pyro_app") else 0.68
 
-    # ER requirement & uptime penalty
+    if not kit.can_be_healed_externally and team_ctx.get("has_shield"):
+        kit_mech_mult *= 1.05
+    elif kit.role == "main_dps" and kit.interruption_res < 0.4 and float(team_ctx.get("team_ir", 0.2)) >= 0.75:
+        kit_mech_mult *= 1.03
+
     er_req = compute_er_requirement(kit, team_ctx)
     er_actual = stats["er"]
     if er_actual >= er_req or kit.burst_cost == 0:
@@ -494,15 +529,17 @@ def simulate_character_rotation_dps(
         burst_dep = max(0.30, kit.dmg_split.get("burst", 0.25))
         er_uptime = max(0.45, 1.0 - shortfall * 1.15 * burst_dep)
 
-    # Enemy DEF & RES multipliers
-    def_mult = compute_def_multiplier(state.level, enemy_level=95)
+    def_mult = compute_def_multiplier(
+        state.level,
+        enemy_level=95,
+        def_shred=float(team_ctx.get("team_def_shred", 0.0)),
+        def_ignore=kit.def_ignore,
+    )
     shred = float(team_ctx["res_shred"].get(kit.element, 0.0))
     res_mult = compute_res_multiplier(0.10, shred)
 
     total_rot_dmg = (
-        scale_val
-        * kit.rot_mv
-        * t_mult
+        base_rot_dmg
         * dmg_mult
         * crit_mult
         * react_mult
@@ -525,7 +562,6 @@ def simulate_team_dps(
     members = [kits[cid] for cid in team.members if cid in kits]
     team_ctx = compute_team_context(members, states, artifact_sets)
 
-    # Field time efficiency check (ideal rotation ~18-21s)
     total_field_time = sum(m.field_time for m in members)
     eff_rot = max(team.rotation_length, total_field_time)
 
@@ -542,7 +578,6 @@ def simulate_team_dps(
         member_er[m.id] = (round(stats["er"] * 100, 1), round(er_req * 100, 1))
         total_dps += dps
 
-    # Sustain penalty if team has zero defensive utility
     sustain_factor = 1.0 if team_ctx["has_sustain"] else 0.92
     total_dps *= sustain_factor
 
@@ -568,7 +603,6 @@ def compute_substat_marginal_gains(
     team_ctx: Dict[str, object],
     rotation_length: float = 20.0,
 ) -> Dict[str, float]:
-    """Compute exact % DPS gain per single average substat roll (finite-difference gradient)."""
     base_dps, _, _, _, _ = simulate_character_rotation_dps(
         kit, state, artifact_sets, team_ctx, rotation_length=rotation_length
     )
@@ -577,28 +611,16 @@ def compute_substat_marginal_gains(
 
     gains: Dict[str, float] = {}
     for stat_name, roll_val in AVG_SUBSTAT_ROLLS.items():
-        # Inject one virtual substat roll via a temporary dummy artifact
         probe = Artifact(
-            id="_probe",
-            set_key="",
-            slot="_probe",
-            main_stat="",
-            main_value=0.0,
+            id="_probe", set_key="", slot="_probe", main_stat="", main_value=0.0,
             substats={stat_name: roll_val},
         )
         probe_state = UserCharacterState(
-            char_id=state.char_id,
-            level=state.level,
-            constellation=state.constellation,
-            talent_na=state.talent_na,
-            talent_skill=state.talent_skill,
-            talent_burst=state.talent_burst,
-            weapon_name=state.weapon_name,
-            weapon_base_atk=state.weapon_base_atk,
-            weapon_substat=state.weapon_substat,
-            weapon_subvalue=state.weapon_subvalue,
-            weapon_dmg_bonus=state.weapon_dmg_bonus,
-            weapon_favonius=state.weapon_favonius,
+            char_id=state.char_id, level=state.level, constellation=state.constellation,
+            talent_na=state.talent_na, talent_skill=state.talent_skill, talent_burst=state.talent_burst,
+            weapon_name=state.weapon_name, weapon_base_atk=state.weapon_base_atk,
+            weapon_substat=state.weapon_substat, weapon_subvalue=state.weapon_subvalue,
+            weapon_dmg_bonus=state.weapon_dmg_bonus, weapon_favonius=state.weapon_favonius,
             artifacts=list(state.artifacts) + [probe],
         )
         new_dps, _, _, _, _ = simulate_character_rotation_dps(

@@ -1,4 +1,4 @@
-"""Core data models for character mechanics, user builds, artifacts, and teams."""
+"""Core data models for 64-parameter character mechanics, user builds, artifacts, and teams."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 
 @dataclass
 class CharacterKit:
-    """Structured representation of a character's combat & rotation mechanics."""
+    """Comprehensive 64-parameter representation of a character's combat & rotation mechanics."""
 
     id: str
     name: str
@@ -25,19 +25,19 @@ class CharacterKit:
     ascension_stat: str
     ascension_value: float
     # Rotation & timing mechanics
-    field_time: float  # seconds spent on-field per rotation
+    field_time: float
     skill_cd: float
     skill_duration: float
     burst_cd: float
     burst_duration: float
-    burst_cost: int  # 0 for special-resource bursts (Mavuika Fighting Spirit, Skirk Serpent's Subtlety)
+    burst_cost: int
     particles_per_rot: float
-    er_base_req: float  # baseline ER% (e.g., 1.0 = 100%, 1.6 = 160%)
-    # Damage profile (sums to ~1.0 for damage dealers)
-    dmg_split: Dict[str, float]  # {"na": 0.0, "ca": 0.0, "skill": 0.0, "burst": 0.0, "reaction": 0.0}
-    rot_mv: float  # effective rotation motion value (% of scaling stat over full rotation)
-    icd_reactable_ratio: float  # fraction of damage eligible for amplifying/lunar reactions
-    primary_reaction: str  # melt, vaporize, freeze, lunar_bloom, overload, mono, hyperbloom, swirl, none
+    er_base_req: float
+    # Damage profile & motion values
+    dmg_split: Dict[str, float]
+    rot_mv: float
+    icd_reactable_ratio: float
+    primary_reaction: str
     snapshots_buffs: bool = False
     # Team buffs & utility provided
     team_atk_pct: float = 0.0
@@ -46,13 +46,46 @@ class CharacterKit:
     team_em: float = 0.0
     team_crit_rate: float = 0.0
     team_crit_dmg: float = 0.0
-    res_shred: Dict[str, float] = field(default_factory=dict)  # element -> shred (e.g. {"Pyro": 0.36})
-    provides_sustain: str = "none"  # none, heal, shield, heal_team, dmg_reduction
-    off_field_element_app: float = 0.0  # 0.0 to 1.0 reliability
-    # Special mechanics & archetype tags
+    res_shred: Dict[str, float] = field(default_factory=dict)
+    provides_sustain: str = "none"
+    off_field_element_app: float = 0.0
+    # Tags & sets
     tags: List[str] = field(default_factory=list)
     recommended_sets: List[str] = field(default_factory=list)
     wiki_summary: str = ""
+    # --- Detailed Combat Mechanics Parameters (32 additional simulation-active fields) ---
+    elemental_gauge_units: float = 1.0
+    icd_hits: int = 3
+    icd_seconds: float = 2.5
+    hits_per_rotation: int = 16
+    aura_consumption_rate: float = 0.4
+    na_combo_mv: float = 0.0
+    ca_combo_mv: float = 0.0
+    skill_rot_mv: float = 0.0
+    burst_rot_mv: float = 0.0
+    additive_base_dmg: float = 0.0
+    def_shred: float = 0.0
+    def_ignore: float = 0.0
+    buff_uptime: float = 0.85
+    off_field_uptime: float = 0.5
+    swap_cast_time: float = 2.0
+    keeps_infusion_on_swap: bool = False
+    can_be_healed_externally: bool = True
+    particle_generation_type: str = "frontloaded"
+    flat_energy_refund: float = 0.0
+    team_energy_refund: float = 0.0
+    special_resource_name: str = "None"
+    special_resource_max: float = 0.0
+    interruption_res: float = 0.2
+    hp_drain_per_rot: float = 0.0
+    heal_per_rot_pct: float = 0.0
+    shield_strength_hp_ratio: float = 0.0
+    innate_dmg_bonus: float = 0.0
+    innate_crit_rate: float = 0.0
+    innate_crit_dmg: float = 0.0
+    reaction_dmg_bonus: float = 0.0
+    aoe_radius_rating: float = 0.7
+    team_restriction: str = "none"
 
 
 @dataclass
@@ -66,8 +99,8 @@ class Artifact:
     rarity: int = 5
     main_stat: str = "flat_hp"
     main_value: float = 4780.0
-    substats: Dict[str, float] = field(default_factory=dict)  # e.g. {"crit_rate": 0.078, "crit_dmg": 0.21, "atk_pct": 0.099}
-    owner: Optional[str] = None  # character id currently equipping it, or None if in bag
+    substats: Dict[str, float] = field(default_factory=dict)
+    owner: Optional[str] = None
 
 
 @dataclass
@@ -87,7 +120,6 @@ class UserCharacterState:
     weapon_dmg_bonus: float = 0.24
     weapon_favonius: bool = False
     artifacts: List[Artifact] = field(default_factory=list)
-    # Optional direct stat snapshot from Enka fightPropMap
     total_hp: Optional[float] = None
     total_atk: Optional[float] = None
     total_def: Optional[float] = None
@@ -105,7 +137,7 @@ class TeamComp:
     id: str
     name: str
     carry_id: str
-    members: List[str]  # 4 character ids, carry first
+    members: List[str]
     archetype: str
     rotation_length: float = 20.0
     notes: str = ""
@@ -124,8 +156,8 @@ class BuildAnalysis:
     er_required: float
     er_uptime_factor: float
     effective_stats: Dict[str, float]
-    substat_marginal_gains: Dict[str, float]  # % DPS gain per average substat roll
-    ml_stat_weights: Dict[str, float]  # normalized 0-1 importance predicted by pre-trained MLP
+    substat_marginal_gains: Dict[str, float]
+    ml_stat_weights: Dict[str, float]
     weakest_slot: Optional[str] = None
     set_bonus_active: List[str] = field(default_factory=list)
     recommendations: List[str] = field(default_factory=list)

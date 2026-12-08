@@ -42,7 +42,7 @@ def extract_feature_vector(
     has_cryo_or_hydro: bool = True,
     moonsign_active: bool = False,
 ) -> np.ndarray:
-    """Encode character mechanics (timings, cost, split, reaction) + build stats into a 24-D vector."""
+    """Encode 64-parameter character mechanics + build stats into a 34-D vector."""
     return np.array(
         [
             # Scaling stat one-hot (4)
@@ -50,21 +50,31 @@ def extract_feature_vector(
             1.0 if kit.scaling_stat == "hp" else 0.0,
             1.0 if kit.scaling_stat == "def" else 0.0,
             1.0 if kit.scaling_stat == "em" else 0.0,
-            # Rotation & timing mechanics (6)
+            # Rotation, timing & gauge mechanics (10)
             kit.field_time / 12.0,
             kit.skill_duration / max(1.0, kit.skill_cd),
             kit.burst_duration / max(1.0, kit.burst_cd),
             kit.burst_cost / 80.0,
             er_req,
             kit.rot_mv / 60.0,
-            # Damage split & reaction mechanics (7)
+            kit.elemental_gauge_units / 2.0,
+            1.0 if kit.icd_hits == 0 else 0.0,
+            kit.hits_per_rotation / 30.0,
+            kit.flat_energy_refund / 25.0,
+            # Damage split, passives & reaction mechanics (13)
             kit.dmg_split.get("na", 0.0),
             kit.dmg_split.get("ca", 0.0),
             kit.dmg_split.get("skill", 0.0),
             kit.dmg_split.get("burst", 0.0),
             kit.icd_reactable_ratio,
             1.0 if (kit.primary_reaction in ("melt", "vaporize") and has_cryo_or_hydro) else 0.0,
-            1.0 if (kit.primary_reaction == "lunar_bloom" and moonsign_active) else 0.0,
+            1.0 if (kit.primary_reaction in ("lunar_bloom", "lunar_charged") and moonsign_active) else 0.0,
+            kit.additive_base_dmg / 800.0,
+            kit.innate_dmg_bonus,
+            kit.innate_crit_rate,
+            kit.innate_crit_dmg,
+            kit.reaction_dmg_bonus,
+            kit.hp_drain_per_rot,
             # Build stats (7)
             min(1.2, stats.get("crit_rate", 0.5)),
             min(3.5, stats.get("crit_dmg", 1.2)) / 2.5,
@@ -79,9 +89,9 @@ def extract_feature_vector(
 
 
 class MechanicsMLP:
-    """Deep Residual SiLU MLP (24 -> 128 -> 64 -> 64(res) -> 32 -> 8) trained with AdamW + Cosine LR."""
+    """Deep Residual SiLU MLP (34 -> 128 -> 64 -> 64(res) -> 32 -> 8) trained with AdamW + Cosine LR."""
 
-    def __init__(self, in_dim: int = 24, out_dim: int = 8, seed: int = 42) -> None:
+    def __init__(self, in_dim: int = 34, out_dim: int = 8, seed: int = 42) -> None:
         rng = np.random.default_rng(seed)
         dims = [in_dim, 128, 64, 64, 32, out_dim]
         self.W1 = rng.normal(0.0, np.sqrt(2.0 / dims[0]), (dims[0], dims[1]))

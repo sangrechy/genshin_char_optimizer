@@ -43,7 +43,7 @@ def extract_team_feature_vector(
     members: List[CharacterKit],
     artifact_sets: Dict[str, dict],
 ) -> np.ndarray:
-    """Encode a 4-character team's component mechanics into a 36-D feature vector."""
+    """Encode a 4-character team's 64-parameter component mechanics into a 44-D feature vector."""
     carry = members[0]
     elem_counts = Counter(m.element for m in members)
     states = {m.id: make_baseline_build(m) for m in members}
@@ -55,18 +55,20 @@ def extract_team_feature_vector(
     total_rot_mv = sum(m.rot_mv for m in members)
     carry_shred = float(ctx["res_shred"].get(carry.element, 0.0))
 
-    # Reaction match score for carry
     carry_react_match = 0.0
     if carry.element == "Pyro" and (ctx["has_cryo_aura"] or ctx["has_hydro_app"]):
         carry_react_match = 1.0 if ctx["has_cryo_aura"] else 0.8
-    elif carry.primary_reaction == "lunar_bloom" and ctx["has_hydro_app"] and int(ctx["moonsign_count"]) >= 2:
+    elif carry.element == "Hydro" and carry.primary_reaction == "vaporize" and ctx["has_pyro_app"]:
+        carry_react_match = 1.0
+    elif carry.primary_reaction in ("lunar_bloom", "lunar_charged") and ctx["has_hydro_app"] and int(ctx["moonsign_count"]) >= 2:
         carry_react_match = 1.0
     elif carry.primary_reaction == "freeze" and ctx["hydro_cryo_only"]:
         carry_react_match = 1.0
+    elif carry.primary_reaction in ("aggravate", "spread") and ctx["has_dendro_app"] and ctx["has_electro_app"]:
+        carry_react_match = 0.9
 
-    # Restriction satisfaction flags
-    hc_ok = 1.0 if (ctx["hydro_cryo_only"] or not any("hydro_cryo_only" in m.tags for m in members)) else 0.0
-    ov_ok = 1.0 if (ctx["pyro_electro_only"] or not any("overload_only" in m.tags for m in members)) else 0.0
+    hc_ok = 1.0 if (ctx["hydro_cryo_only"] or not any(m.team_restriction == "hydro_cryo_only" for m in members)) else 0.0
+    ov_ok = 1.0 if (ctx["pyro_electro_only"] or not any(m.team_restriction == "pyro_electro_only" for m in members)) else 0.0
 
     feats = [
         # Carry scaling & role profile (6)
@@ -78,7 +80,7 @@ def extract_team_feature_vector(
         carry.field_time / 12.0,
         # Element counts normalized (7)
         *[elem_counts.get(e, 0) / 4.0 for e in ELEMENTS],
-        # Timing, cooldowns & energy economy (7)
+        # Timing, cooldowns & energy economy (9)
         total_field / 20.0,
         max_burst_cd / 20.0,
         avg_burst_cost / 80.0,
@@ -86,7 +88,9 @@ def extract_team_feature_vector(
         float(ctx["fav_count"]) / 4.0,
         total_rot_mv / 140.0,
         sum(m.off_field_element_app for m in members[1:]) / 3.0,
-        # Buff & shred totals (8)
+        float(ctx["team_energy_refund"]) / 25.0,
+        sum(m.buff_uptime for m in members[1:]) / 3.0,
+        # Buff, additive base dmg, DEF/RES shred totals (10)
         float(ctx["team_atk_pct"]),
         float(ctx["team_flat_atk"]) / 1500.0,
         float(ctx["team_dmg_pct"]) / 1.5,
@@ -95,13 +99,19 @@ def extract_team_feature_vector(
         float(ctx["team_crit_dmg"]) / 0.5,
         carry_shred,
         float(ctx["team_lunar_dmg_pct"]) / 0.4,
-        # Special mechanics & archetype constraints (8)
+        float(ctx["team_additive_dmg"]) / 1000.0,
+        float(ctx["team_def_shred"]),
+        # Special mechanics, HP flux, poise & restrictions (12)
         float(ctx["nightsoul_count"]) / 4.0,
         float(ctx["moonsign_count"]) / 4.0,
+        float(ctx["phec_distinct"]) / 4.0,
         1.0 if ctx["hydro_cryo_only"] else 0.0,
         1.0 if ctx["pyro_electro_only"] else 0.0,
         1.0 if ctx["has_sustain"] else 0.0,
         1.0 if ctx["has_shield"] else 0.0,
+        float(ctx["total_hp_drain"]),
+        float(ctx["total_heal_pct"]),
+        float(ctx["team_ir"]),
         carry_react_match,
         hc_ok * ov_ok,
     ]
@@ -109,7 +119,7 @@ def extract_team_feature_vector(
 
 
 class TeamSynergyNet:
-    """Deep Pure-NumPy Neural Network (36 -> 128 -> 64 -> 32 -> 3) for AI Team Design.
+    """Deep Pure-NumPy Neural Network (44 -> 128 -> 64 -> 32 -> 3) for AI Team Design.
 
     Outputs:
       - y[0]: log1p(team_dps / 1000.0)
@@ -117,7 +127,7 @@ class TeamSynergyNet:
       - y[2]: synergy_score (0..1 -> displayed as 0..100)
     """
 
-    def __init__(self, in_dim: int = 36, out_dim: int = 3, seed: int = 101) -> None:
+    def __init__(self, in_dim: int = 44, out_dim: int = 3, seed: int = 101) -> None:
         rng = np.random.default_rng(seed)
         dims = [in_dim, 128, 64, 32, out_dim]
         self.W1 = rng.normal(0.0, np.sqrt(2.0 / dims[0]), (dims[0], dims[1]))
@@ -367,17 +377,53 @@ def ai_design_teams(
         for cid in pool_ids
         if cid in kits and cid != carry_id and kits[cid].role != "main_dps"
     ]
-    if "hydro_cryo_only" in carry.tags:
+    # Also allow high-utility dual-carry off-field appliers (e.g. Mavuika/Raiden) if in pool
+    for flex_id in ("mavuika", "raiden"):
+        if flex_id in kits and flex_id != carry_id and flex_id in pool_ids:
+            candidates.append(kits[flex_id])
+
+    if carry.team_restriction == "hydro_cryo_only":
         candidates = [c for c in candidates if c.element in ("Hydro", "Cryo")]
+
+    # Fast mechanic-affinity pre-scorer to keep top 16 supports out of 40+ so 3-combos stay <560 (~120ms)
+    def _support_affinity(s: CharacterKit) -> float:
+        score = s.rot_mv * 0.4 + s.team_dmg_pct * 45.0 + s.team_atk_pct * 30.0 + s.team_flat_atk * 0.02
+        score += s.team_em * 0.08 + s.team_crit_rate * 40.0 + s.team_crit_dmg * 30.0 + s.additive_base_dmg * 0.03
+        score += float(s.res_shred.get(carry.element, 0.0)) * 75.0
+        if s.provides_sustain != "none":
+            score += 8.0
+        if "nightsoul" in carry.tags and "nightsoul" in s.tags:
+            score += 28.0
+        if "moonsign" in carry.tags and "moonsign" in s.tags:
+            score += 38.0
+        if carry.primary_reaction in ("lunar_bloom", "lunar_charged") and s.element == "Hydro" and s.off_field_element_app >= 0.6:
+            score += 32.0
+        if carry.element == "Pyro" and s.element in ("Cryo", "Hydro") and s.off_field_element_app >= 0.6:
+            score += 24.0
+        if carry.primary_reaction == "burning" and s.element in ("Pyro", "Dendro"):
+            score += 25.0
+        if "plunge_carry" in carry.tags and "plunge_buffer" in s.tags:
+            score += 35.0
+        if carry.element == "Anemo" and "anemo_buffer" in s.tags:
+            score += 40.0
+        if carry.element == "Electro" and s.element in ("Dendro", "Pyro", "Hydro"):
+            score += 14.0
+        if s.team_restriction == "pyro_electro_only" and carry.element not in ("Pyro", "Electro"):
+            score -= 50.0
+        return score
+
+    if len(candidates) > 16:
+        candidates.sort(key=_support_affinity, reverse=True)
+        candidates = candidates[:16]
 
     base_states = {cid: make_baseline_build(kit) for cid, kit in kits.items()}
     scored: List[Dict[str, object]] = []
 
     for trio in combinations(candidates, 3):
         members = [carry] + list(trio)
-        if sum(m.field_time for m in members) > 22.5:
+        if sum(m.field_time for m in members) > 23.0:
             continue
-        if "lunar_bloom" in carry.tags and not any(m.element == "Hydro" for m in trio):
+        if carry.primary_reaction in ("lunar_bloom", "lunar_charged") and not any(m.element == "Hydro" for m in trio):
             continue
 
         feat = extract_team_feature_vector(members, artifact_sets)
@@ -386,21 +432,21 @@ def ai_design_teams(
         m_ids = [m.id for m in members]
         team = TeamComp(
             id=f"ai_{'_'.join(m_ids)}",
-            name=f"{carry.name} AI Comp ({' + '.join(m.name for m in trio)})",
+            name=f"{carry.name} AI Max ({' + '.join(m.name for m in trio)})",
             carry_id=carry_id,
             members=m_ids,
             archetype=_infer_ai_archetype(carry, list(trio)),
             rotation_length=ai_rot_time,
-            notes=f"AI-designed from mechanics (predicted rotation: {ai_rot_time}s, synergy: {ai_synergy}/100).",
+            notes=f"AI-detected max-DPS comp (AI rotation: {ai_rot_time}s, AI synergy: {ai_synergy}/100).",
         )
         sim = simulate_team_dps(team, kits, {cid: base_states[cid] for cid in m_ids}, artifact_sets)
         sim["ai_predicted_dps"] = ai_dps
         sim["ai_rotation_time"] = ai_rot_time
         sim["ai_synergy_score"] = ai_synergy
-        sim["source"] = "ai_designed"
+        sim["source"] = "ai_detected"
         scored.append(sim)
 
-    scored.sort(key=lambda r: (float(r["ai_synergy_score"]) * 0.35 + float(r["total_dps"]) / 1500.0), reverse=True)
+    scored.sort(key=lambda r: (float(r["total_dps"]) * 0.75 + float(r["ai_predicted_dps"]) * 0.25), reverse=True)
     return scored[:top_k]
 
 

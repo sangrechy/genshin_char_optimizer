@@ -29,10 +29,10 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="teams">Teams (Curated + AI)</button>
+    <button class="tab active" data-tab="teams">Teams (Net + AI + Player)</button>
     <button class="tab" data-tab="analyze">Character Analyzer</button>
     <button class="tab" data-tab="swap">Artifact Switcher</button>
-    <button class="tab" data-tab="roster">Characters &amp; Mechanics (30)</button>
+    <button class="tab" data-tab="roster">Characters &amp; Mechanics (60)</button>
   </nav>
 
   <main class="container">
@@ -40,22 +40,36 @@
     <section id="tab-teams" class="panel active">
       <div class="controls-row">
         <div class="control-group">
-          <label for="team-carry">Carry</label>
-          <select id="team-carry">
-            <option value="mavuika">Mavuika (7 Top Teams)</option>
-            <option value="skirk">Skirk (7 Top Teams)</option>
-            <option value="nefer">Nefer (7 Top Teams)</option>
-            <option value="arlecchino">Arlecchino (7 Top Teams)</option>
-            <option value="neuvillette">Neuvillette (AI Teams)</option>
-            <option value="all">All 28 Curated Teams</option>
-          </select>
+          <label for="team-carry">Main DPS Carry (20)</label>
+          <select id="team-carry"></select>
         </div>
 
         <div class="segmented" id="team-mode-group">
-          <button class="seg active" data-mode="curated">Curated Top 7</button>
-          <button class="seg" data-mode="ai">AI-Designed Teams</button>
-          <button class="seg" data-mode="personalized">Personalized</button>
+          <button class="seg active" data-mode="curated">Net Recommended</button>
+          <button class="seg" data-mode="ai">AI-Detected Max</button>
+          <button class="seg" data-mode="player">Player Recommended</button>
+          <button class="seg" data-mode="personalized">My Roster</button>
         </div>
+      </div>
+
+      <div id="player-team-builder" class="controls-row hidden">
+        <div class="control-group">
+          <label for="pt-name">Custom Team Name</label>
+          <input id="pt-name" type="text" placeholder="e.g. My Abyss Melt" />
+        </div>
+        <div class="control-group">
+          <label for="pt-m2">Teammate 2</label>
+          <select id="pt-m2"></select>
+        </div>
+        <div class="control-group">
+          <label for="pt-m3">Teammate 3</label>
+          <select id="pt-m3"></select>
+        </div>
+        <div class="control-group">
+          <label for="pt-m4">Teammate 4</label>
+          <select id="pt-m4"></select>
+        </div>
+        <button id="btn-save-player-team" class="btn primary">Save &amp; Score Team</button>
       </div>
 
       <div id="teams-output"></div>
@@ -111,7 +125,7 @@
     <section id="tab-roster" class="panel">
       <div class="controls-row">
         <div class="control-group">
-          <label for="roster-search">Filter</label>
+          <label for="roster-search">Filter (Click any row for all 64 mechanics)</label>
           <input id="roster-search" type="text" placeholder="Search character or tag..." />
         </div>
         <div class="control-group">
@@ -136,6 +150,7 @@
         </div>
       </div>
 
+      <div id="char-detail-drawer" class="box hidden" style="margin-bottom:16px"></div>
       <pre id="wiki-output" class="code-box hidden"></pre>
       <div id="roster-output"></div>
     </section>
